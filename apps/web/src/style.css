@@ -218,3 +218,34 @@ dialog {
 .switch input:checked::after {
   transform: translateX(1.1rem);
 }
+.nudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.playable {
+  display: flex;
+  gap: 0.25rem;
+  align-items: flex-end;
+}
+.playable .line {
+  flex: 1;
+}
+.play {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.55rem;
+  color: var(--muted);
+  opacity: 0.35;
+}
+.play:hover,
+.play:focus-visible,
+.playable:hover .play {
+  opacity: 1;
+  color: var(--accent);
+}

@@ -16,9 +16,14 @@ interface Props {
   semitones?: number;
   notation?: Notation;
   onChord?: (chord: string) => void;
+  /** Called with the index among lyric lines when a line is touched outside its chords. */
+  onLine?: (line: number) => void;
+  /** When given, each lyric line gets a button to play from there. */
+  onPlay?: (line: number) => void;
 }
 
-export function Sheet({ content, semitones = 0, notation = 'en', onChord }: Props) {
+export function Sheet({ content, semitones = 0, notation = 'en', onChord, onLine, onPlay }: Props) {
+  let lyricIndex = 0;
   return (
     <div className="sheet">
       {groupTabs(parseChordPro(content)).map((line, i) => {
@@ -26,8 +31,14 @@ export function Sheet({ content, semitones = 0, notation = 'en', onChord }: Prop
         if (line.type === 'comment') return <h3 key={i}>{line.text}</h3>;
         if (line.type === 'tab') return <pre key={i}>{line.text}</pre>;
         const hasChords = line.segments.some((s) => s.chord);
-        return (
-          <div key={i} className="line">
+        const index = lyricIndex++;
+        const row = (
+          <div
+            className="line"
+            onClick={(e) => {
+              if (!(e.target as Element).closest('button')) onLine?.(index);
+            }}
+          >
             {line.segments.map((segment, j) => (
               <span key={j} className="segment">
                 {hasChords &&
@@ -44,6 +55,20 @@ export function Sheet({ content, semitones = 0, notation = 'en', onChord }: Prop
                 <span className="lyrics">{segment.text || ' '}</span>
               </span>
             ))}
+          </div>
+        );
+        return (
+          <div key={i} className="playable">
+            {onPlay && (
+              <button
+                className="play"
+                aria-label={`Jouer à partir de la ligne ${index + 1}`}
+                onClick={() => onPlay(index)}
+              >
+                ▶
+              </button>
+            )}
+            {row}
           </div>
         );
       })}

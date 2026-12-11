@@ -9,31 +9,31 @@ const lyricLines = (content: string) =>
   );
 
 /** Looks up synced lyrics once a song has a video, and aligns them with its sheet. */
-export function useSyncedLyrics(song: Song) {
+export function useSyncedLyrics(song: Song, videoDuration: number) {
   const [failed, setFailed] = useState(false);
   const missing = song.youtubeId !== undefined && song.syncedLyrics === undefined;
 
   useEffect(() => {
-    if (!missing) return;
+    if (!missing || !videoDuration) return;
     setFailed(false);
-    findSyncedLyrics(song.title, song.artist, lyricLines(song.content)).then(
+    findSyncedLyrics(song.title, song.artist, lyricLines(song.content), videoDuration).then(
       (syncedLyrics) => patchSong(song.id, { syncedLyrics }),
       () => setFailed(true),
     );
-  }, [missing, song.id, song.title, song.artist, song.content]);
+  }, [missing, videoDuration, song.id, song.title, song.artist, song.content]);
 
-  const { start, anchors } = useMemo(() => {
-    const timed = parseLrc(song.syncedLyrics ?? '');
-    return { start: timed[0]?.time, anchors: alignLyrics(timed, lyricLines(song.content)) };
-  }, [song.syncedLyrics, song.content]);
+  const anchors = useMemo(
+    () => alignLyrics(parseLrc(song.syncedLyrics ?? ''), lyricLines(song.content)),
+    [song.syncedLyrics, song.content],
+  );
 
   const status = failed
     ? 'Paroles synchronisées injoignables : défilement proportionnel.'
     : missing
       ? 'Recherche des paroles synchronisées…'
       : anchors.length
-        ? 'Calé sur les paroles.'
+        ? 'Décalé ? Touche la ligne au moment où elle est chantée.'
         : 'Pas de paroles synchronisées : défilement proportionnel.';
 
-  return { anchors, start, status };
+  return { anchors, status };
 }

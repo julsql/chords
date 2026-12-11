@@ -81,3 +81,38 @@ export function linePosition(anchors: Anchor[], time: number): number {
   const ratio = (time - current.time) / (next.time - current.time);
   return current.line + ratio * (next.line - current.line);
 }
+
+/** Line being sung at `time`, none before the singing starts. */
+export function currentLine(anchors: Anchor[], time: number): number | undefined {
+  return anchors.findLast((anchor) => anchor.time <= time)?.line;
+}
+
+/**
+ * Offset to apply when the user says `line` is being sung at `videoTime`. A line sung several
+ * times is taken as the occurrence closest to where we thought we were.
+ */
+export function offsetForLine(
+  anchors: Anchor[],
+  line: number,
+  videoTime: number,
+  offset: number,
+): number | undefined {
+  const distance = (anchor: Anchor) => Math.abs(anchor.time - videoTime - offset);
+  const [closest] = anchors
+    .filter((a) => a.line === line)
+    .sort((a, b) => distance(a) - distance(b));
+  return closest && closest.time - videoTime;
+}
+
+/**
+ * Time in the synced lyrics at which to start playing from `line`. A line without timestamp
+ * starts with the closest timed line above it, or at the very beginning.
+ */
+export function timeForLine(anchors: Anchor[], line: number, now: number): number {
+  const exact = anchors.filter((a) => a.line === line);
+  if (exact.length) {
+    return exact.sort((a, b) => Math.abs(a.time - now) - Math.abs(b.time - now))[0]!.time;
+  }
+  const above = anchors.filter((a) => a.line < line).sort((a, b) => b.line - a.line);
+  return above[0]?.time ?? 0;
+}

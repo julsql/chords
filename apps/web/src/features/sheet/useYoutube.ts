@@ -4,7 +4,10 @@ export const PLAYER = 'https://www.youtube-nocookie.com';
 const PLAYING = 1;
 
 /** `onProgress` is only called while the video plays. Drives an embedded player with its postMessage protocol, without loading YouTube scripts. */
-export function useYoutube(onProgress: (time: number, progress: number) => void) {
+export function useYoutube(
+  onProgress: (time: number, progress: number) => void,
+  onDuration: (seconds: number) => void,
+) {
   const frame = useRef<HTMLIFrameElement>(null);
   const duration = useRef(0);
   const time = useRef(0);
@@ -30,7 +33,10 @@ export function useYoutube(onProgress: (time: number, progress: number) => void)
       } catch {
         return;
       }
-      if (info?.duration) duration.current = info.duration;
+      if (info?.duration) {
+        duration.current = info.duration;
+        onDuration(info.duration);
+      }
       if (info?.currentTime !== undefined) time.current = info.currentTime;
       if (info?.playerState !== undefined) state.current = info.playerState;
       if (state.current !== PLAYING) return;
@@ -40,7 +46,7 @@ export function useYoutube(onProgress: (time: number, progress: number) => void)
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [onProgress]);
+  }, [onProgress, onDuration]);
 
   return { frame, send, listen, time };
 }

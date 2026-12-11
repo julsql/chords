@@ -1,9 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
-import { sheetChords, suggestCapo, renderChord, type Notation, type Song } from '@gratte/domain';
+import {
+  offsetForLine,
+  timeForLine,
+  sheetChords,
+  suggestCapo,
+  renderChord,
+  type Notation,
+  type Song,
+} from '@gratte/domain';
 import { deleteSong, getSong, saveSong } from '../../storage/songs.ts';
 import { ChordDialog } from './ChordDialog.tsx';
 import { Music } from './Music.tsx';
+import { followPosition } from './follow.ts';
 import { Sheet } from './Sheet.tsx';
 import { useAutoscroll } from './useAutoscroll.ts';
 import { useFollowVideo } from './useFollowVideo.ts';
@@ -31,15 +40,46 @@ function Player({ song }: { song: Song }) {
   const [playing, setPlaying] = useAutoscroll(speed);
   const [following, setFollowing] = useState(true);
   const sheet = useRef<HTMLDivElement>(null);
-  const lyrics = useSyncedLyrics(song);
+  const [videoDuration, setVideoDuration] = useState(0);
+  const lyrics = useSyncedLyrics(song, videoDuration);
+  const offset = song.syncOffset ?? 0;
+  const [session, setSession] = useState(0);
   const player = useYoutube(
     useFollowVideo({
       active: following,
       sheet,
       anchors: lyrics.anchors,
-      offset: song.syncOffset ?? 0,
+      offset,
+      session,
     }),
+    setVideoDuration,
   );
+
+  const playFrom = (index: number) => {
+    const line = sheet.current?.querySelectorAll('.line')[index];
+    if (!sheet.current || !line) return;
+    const box = sheet.current.getBoundingClientRect();
+    const top = line.getBoundingClientRect().top;
+    if (!song.youtubeId) {
+      window.scrollTo(0, followPosition(top + window.scrollY, window.innerHeight));
+      setPlaying(true);
+      return;
+    }
+    const time = lyrics.anchors.length
+      ? timeForLine(lyrics.anchors, index, player.time.current + offset) - offset
+      : ((top - box.top) / box.height) * videoDuration;
+    // Start slightly early so the first word is not cut.
+    player.send('seekTo', Math.max(0, time - 0.5), true);
+    player.send('playVideo');
+    setFollowing(true);
+    setSession(session + 1);
+  };
+
+  const syncOnLine = (line: number) => {
+    if (!following || !player.time.current) return;
+    const syncOffset = offsetForLine(lyrics.anchors, line, player.time.current, offset);
+    if (syncOffset !== undefined) update({ syncOffset });
+  };
 
   const shift = song.transpose - song.capo;
   const chords = sheetChords(song.content);
@@ -71,7 +111,10 @@ function Player({ song }: { song: Song }) {
       <Music
         song={song}
         player={player}
-        onChange={(youtubeId) => update({ youtubeId, syncOffset: undefined })}
+        onChange={(youtubeId) => {
+          setVideoDuration(0);
+          update({ youtubeId, syncOffset: undefined, syncedLyrics: undefined });
+        }}
       />
 
       {song.youtubeId && (
@@ -90,13 +133,16 @@ function Player({ song }: { song: Song }) {
               <span className="muted" role="status">
                 {lyrics.status}
               </span>
-              {lyrics.anchors.length > 0 && lyrics.start !== undefined && (
-                <button
-                  title="À toucher au moment où la première parole est chantée"
-                  onClick={() => update({ syncOffset: lyrics.start! - player.time.current })}
-                >
-                  Le chant commence maintenant
-                </button>
+              {lyrics.anchors.length > 0 && (
+                <div className="nudge">
+                  <button onClick={() => update({ syncOffset: offset - 1 })}>Retarder 1 s</button>
+                  <button onClick={() => update({ syncOffset: offset + 1 })}>Avancer 1 s</button>
+                  <button
+                    onClick={() => update({ syncOffset: undefined, syncedLyrics: undefined })}
+                  >
+                    Réinitialiser
+                  </button>
+                </div>
               )}
               {!lyrics.anchors.length && song.syncedLyrics === '' && (
                 <button onClick={() => update({ syncedLyrics: undefined })}>Réessayer</button>
@@ -155,7 +201,14 @@ function Player({ song }: { song: Song }) {
       )}
 
       <div ref={sheet}>
-        <Sheet content={song.content} semitones={shift} notation={notation} onChord={setChord} />
+        <Sheet
+          content={song.content}
+          semitones={shift}
+          notation={notation}
+          onChord={setChord}
+          onLine={syncOnLine}
+          onPlay={playFrom}
+        />
       </div>
       {chord && (
         <ChordDialog
