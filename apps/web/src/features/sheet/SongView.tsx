@@ -1,0 +1,138 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
+import { sheetChords, suggestCapo, renderChord, type Notation, type Song } from '@gratte/domain';
+import { deleteSong, getSong, saveSong } from '../../storage/songs.ts';
+import { ChordDialog } from './ChordDialog.tsx';
+import { Sheet } from './Sheet.tsx';
+import { useAutoscroll } from './useAutoscroll.ts';
+
+export function SongView({ id }: { id: string }) {
+  const song = useLiveQuery(async () => (await getSong(id)) ?? null, [id]);
+  if (song === undefined) return null;
+  if (song === null || song.deletedAt)
+    return (
+      <p>
+        Morceau introuvable. <a href="#/">Retour</a>
+      </p>
+    );
+  return <Player song={song} />;
+}
+
+function Player({ song }: { song: Song }) {
+  const [chord, setChord] = useState<string>();
+  const [speed, setSpeed] = useState(20);
+  const [notation, setNotation] = useState<Notation>(
+    () => (localStorage.getItem('notation') as Notation | null) ?? 'en',
+  );
+  const [playing, setPlaying] = useAutoscroll(speed);
+
+  const shift = song.transpose - song.capo;
+  const chords = sheetChords(song.content);
+  const shapes = [...new Set(chords.map((c) => renderChord(c, shift)))];
+  const capo = suggestCapo(chords.map((c) => renderChord(c, song.transpose)));
+  const update = (patch: Partial<Song>) => void saveSong({ ...song, ...patch });
+
+  const toggleNotation = () => {
+    const next = notation === 'en' ? 'fr' : 'en';
+    localStorage.setItem('notation', next);
+    setNotation(next);
+  };
+  const remove = () => {
+    if (!confirm(`Supprimer « ${song.title} » ?`)) return;
+    void deleteSong(song);
+    location.hash = '#/';
+  };
+
+  return (
+    <article>
+      <nav className="row">
+        <a href="#/">← Bibliothèque</a>
+        <a href={`#/edit/${song.id}`}>Modifier</a>
+        <button onClick={remove}>Supprimer</button>
+      </nav>
+      <h1>{song.title}</h1>
+      <p className="muted">{song.artist}</p>
+
+      <div className="toolbar">
+        <Stepper
+          label="Tonalité"
+          value={song.transpose}
+          min={-11}
+          max={11}
+          onChange={(transpose) => update({ transpose })}
+        />
+        <Stepper
+          label="Capo"
+          value={song.capo}
+          min={0}
+          max={11}
+          onChange={(value) => update({ capo: value })}
+        />
+        {capo !== song.capo && chords.length > 0 && (
+          <button onClick={() => update({ capo })}>
+            {capo ? `Capo ${capo} conseillé` : 'Sans capo conseillé'}
+          </button>
+        )}
+        <button onClick={toggleNotation}>{notation === 'en' ? 'C D E' : 'Do Ré Mi'}</button>
+        <button onClick={() => setPlaying(!playing)}>{playing ? '⏸ Stop' : '▶ Défiler'}</button>
+        <input
+          type="range"
+          min="5"
+          max="80"
+          value={speed}
+          aria-label="Vitesse de défilement"
+          onChange={(e) => setSpeed(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="row">
+        {shapes.map((name) => (
+          <button key={name} className="chip" onClick={() => setChord(name)}>
+            {renderChord(name, 0, notation)}
+          </button>
+        ))}
+      </div>
+
+      <Sheet content={song.content} semitones={shift} notation={notation} onChord={setChord} />
+      {chord && (
+        <ChordDialog
+          key={chord}
+          chord={chord}
+          notation={notation}
+          onClose={() => setChord(undefined)}
+        />
+      )}
+    </article>
+  );
+}
+
+interface StepperProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}
+
+function Stepper({ label, value, min, max, onChange }: StepperProps) {
+  return (
+    <span className="stepper">
+      {label}
+      <button
+        disabled={value <= min}
+        onClick={() => onChange(value - 1)}
+        aria-label={`${label} : moins`}
+      >
+        −
+      </button>
+      <output>{value > 0 && min < 0 ? `+${value}` : value}</output>
+      <button
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        aria-label={`${label} : plus`}
+      >
+        +
+      </button>
+    </span>
+  );
+}

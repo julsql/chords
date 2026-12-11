@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { findShapes } from '../src/features/sheet/shapes.ts';
+import { bookmarklet } from '../src/import/bookmarklet.ts';
+import { parseDraft } from '../src/import/draft.ts';
+
+describe('findShapes', () => {
+  it.each(['C', 'Am', 'F#m7', 'Bbmaj7', 'D/F#', 'Dsus', 'Solm'])('finds %s', (chord) =>
+    expect(findShapes(chord).length).toBeGreaterThan(0),
+  );
+  it('returns nothing for a non-chord', () => expect(findShapes('N.C.')).toEqual([]));
+});
+
+describe('parseDraft', () => {
+  it('reads a bookmarklet payload', () => {
+    const payload = encodeURIComponent(JSON.stringify({ title: 'T', text: 'C\nla' }));
+    expect(parseDraft(payload)).toEqual({ title: 'T', content: 'C\nla' });
+  });
+  it.each(['%', 'null', encodeURIComponent('{"text":3}')])('ignores %s', (payload) =>
+    expect(parseDraft(payload)).toBeUndefined(),
+  );
+});
+
+describe('bookmarklet', () => {
+  it('is valid JavaScript on a single line', () => {
+    const code = bookmarklet('https://example.org/');
+    expect(code).not.toContain('\n');
+    expect(() => new Function(code.slice('javascript:'.length))).not.toThrow();
+  });
+});

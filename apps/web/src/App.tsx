@@ -1,0 +1,35 @@
+import { useEffect, useState } from 'react';
+import { Editor } from './features/editor/Editor.tsx';
+import { Library } from './features/library/Library.tsx';
+import { Settings } from './features/settings/Settings.tsx';
+import { SongView } from './features/sheet/SongView.tsx';
+import { parseDraft } from './import/draft.ts';
+import { sync } from './storage/songs.ts';
+
+export function App() {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const onHash = () => {
+      setHash(location.hash);
+      window.scrollTo(0, 0);
+    };
+    const onFocus = () => void sync();
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onFocus);
+    onFocus();
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onFocus);
+    };
+  }, []);
+
+  if (hash.startsWith('#/import=')) return <Editor draft={parseDraft(hash.slice(9))} />;
+  const [, page, id] = hash.split('/');
+  if (page === 'song' && id) return <SongView key={id} id={id} />;
+  if (page === 'edit' && id) return <Editor key={id} id={id} />;
+  if (page === 'new') return <Editor />;
+  if (page === 'settings') return <Settings />;
+  return <Library />;
+}

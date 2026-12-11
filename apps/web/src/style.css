@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#b45309, #fbbf24);
+  --muted: light-dark(#57534e, #a8a29e);
+  font-family: system-ui, sans-serif;
+}
+body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+a {
+  color: var(--accent);
+}
+input:not([type='range'], [type='file']),
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem;
+  margin-bottom: 0.6rem;
+  font: inherit;
+}
+textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+button {
+  font: inherit;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.muted {
+  color: var(--muted);
+}
+.songs {
+  list-style: none;
+  padding: 0;
+}
+.songs a {
+  display: block;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #8884;
+}
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  margin-bottom: 0.75rem;
+  background: Canvas;
+}
+.stepper {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.stepper output {
+  min-width: 2ch;
+  text-align: center;
+}
+.chip {
+  border: 1px solid var(--accent);
+  border-radius: 1rem;
+  padding: 0.25rem 0.8rem;
+}
+.sheet h3 {
+  font-size: 1rem;
+  color: var(--muted);
+  margin: 1.2rem 0 0.3rem;
+}
+.sheet pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+.gap {
+  height: 1rem;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 0.25rem;
+}
+.segment {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.lyrics {
+  white-space: pre;
+}
+.chord {
+  min-height: 1.4rem;
+  padding: 0 0.5rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+dialog {
+  border: 1px solid #8886;
+  border-radius: 0.75rem;
+  padding: 0;
+}
+.dialog-body {
+  padding: 1rem 1.5rem;
+  text-align: center;
+}
+.diagram {
+  width: 220px;
+}
+.finger {
+  fill: Canvas;
+}
