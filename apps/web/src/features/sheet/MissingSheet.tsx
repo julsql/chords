@@ -7,6 +7,10 @@ import { patchSong } from '../../storage/songs.ts';
 export function MissingSheet({ song }: { song: Song }) {
   const [status, setStatus] = useState('');
 
+  const host = song.sourceUrl ? new URL(song.sourceUrl).hostname.replace(/^(www|tabs)\./, '') : '';
+  // Only this site can be read by the server; elsewhere the user copies the sheet.
+  const importable = host === 'boiteachansons.net';
+
   const load = async () => {
     setStatus('Import en cours…');
     try {
@@ -22,13 +26,11 @@ export function MissingSheet({ song }: { song: Song }) {
     <div className="follow">
       <strong>Pas encore de partition.</strong>
       <div className="row">
+        {importable && <button onClick={() => void load()}>Importer la partition</button>}
         {song.sourceUrl && (
-          <>
-            <button onClick={() => void load()}>Importer la partition</button>
-            <a href={song.sourceUrl} target="_blank" rel="noreferrer">
-              Voir la page
-            </a>
-          </>
+          <a href={song.sourceUrl} target="_blank" rel="noreferrer">
+            Ouvrir sur {host}
+          </a>
         )}
         <a href={`#/edit/${song.id}`}>La coller moi-même</a>
       </div>
