@@ -1,29 +1,38 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { isSameSheet, toChordPro, type Draft, type Song } from '@gratte/domain';
+import {
+  findCapo,
+  isSameSheet,
+  isSameTitle,
+  parsePageTitle,
+  toChordPro,
+  type Draft,
+  type Song,
+} from '@gratte/domain';
 import { importUrl } from '../../import/url.ts';
 import { emptySong, getSong, listSongs, saveSong, sync } from '../../storage/songs.ts';
 import { Sheet } from '../sheet/Sheet.tsx';
 
-/** The song waiting for this page gets the sheet and keeps its title and video. */
-async function fillWaiting(draft: Draft, sourceUrl: string): Promise<Song> {
+/** The song waiting for this page, or with its title, gets the sheet and keeps its video. */
+async function fillWaiting(draft: Draft): Promise<Song> {
+  const named = { ...draft, ...parsePageTitle(draft.title) };
   // On a browser used for the first time, the library is still on the server.
   await sync();
-  const waiting = (await listSongs()).find(
-    (s) => !s.content && s.sourceUrl && isSameSheet(s.sourceUrl, sourceUrl),
-  );
-  if (!waiting) return { ...emptySong(), ...draft };
-  return { ...waiting, content: draft.content, syncedLyrics: undefined };
+  const empty = (await listSongs()).filter((s) => !s.content);
+  const waiting =
+    empty.find((s) => s.sourceUrl && isSameSheet(s.sourceUrl, draft.sourceUrl ?? '')) ??
+    empty.find((s) => isSameTitle(s.title, named.title));
+  const capo = findCapo(draft.content) ?? 0;
+  if (!waiting) return { ...emptySong(), capo, ...named };
+  return { ...waiting, capo, content: draft.content, syncedLyrics: undefined };
 }
 
 export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
-  const [song, setSong] = useState<Song | undefined>(() =>
-    id || draft?.sourceUrl ? undefined : { ...emptySong(), ...draft },
-  );
+  const [song, setSong] = useState<Song | undefined>(() => (id || draft ? undefined : emptySong()));
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState('');
   useEffect(() => {
     if (id) void getSong(id).then(setSong);
-    else if (draft?.sourceUrl) void fillWaiting(draft, draft.sourceUrl).then(setSong);
+    else if (draft) void fillWaiting(draft).then(setSong);
   }, [id, draft]);
   if (!song) return null;
 

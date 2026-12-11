@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChordPro, sheetChords, toChordPro } from '../src/index.ts';
+import { findCapo, parseChordPro, sheetChords, toChordPro } from '../src/index.ts';
 
 describe('toChordPro', () => {
   it('merges chords into the lyrics at the same column', () => {
@@ -25,6 +25,13 @@ describe('toChordPro', () => {
   it('keeps the lines before the first section otherwise', () => {
     expect(toChordPro('Une phrase\n[Verse]')).toBe('Une phrase\n{c: Verse}');
   });
+  it('reads chord lines with strum marks, stars and brackets', () => {
+    expect(toChordPro('G5 ///   F5 /\nla la la la la')).toBe('[G5]la la la [F5]la la');
+    expect(toChordPro('C*  (Gm Dm)')).toBe('[C]    [Gm]    [Dm]');
+  });
+  it('does not turn bar lines and repeats into chords', () => {
+    expect(toChordPro('| Am | F x2')).toBe('|  [Am]   |  [F]  x2');
+  });
   it('leaves ChordPro input untouched', () => {
     const source = '{title: X}\n[C]Hello [G]world';
     expect(toChordPro(source)).toBe(source);
@@ -38,4 +45,12 @@ describe('parseChordPro', () => {
     ]);
   });
   it('lists chords', () => expect(sheetChords('[C]a [N.C.]b [G]c')).toEqual(['C', 'G']));
+});
+
+describe('findCapo', () => {
+  it('reads the announced capo', () => {
+    expect(findCapo('Capo 6\n[C]la')).toBe(6);
+    expect(findCapo('Capo: 3rd fret')).toBe(3);
+    expect(findCapo('mon capo est loin')).toBeUndefined();
+  });
 });

@@ -19,13 +19,15 @@ const SECTION = new RegExp(
   `^\\s*(?:\\[([^\\]]+)\\]|((?:${SECTION_WORDS})(?:\\s*\\d+)?)\\s*:?)\\s*$`,
   'i',
 );
-const FILLER = /^(\||\|\||-|–|\/|%|\.\.\.|…|x\d+|\d+x|\(x\d+\)|N\.?C\.?)$/i;
+/** Bar lines, strum marks and repeats written among the chords. */
+const FILLER = /^(\|+|-+|–|\/+|\*+|%|\.\.\.|…|\(?x\d+\)?|\(?\d+x\)?|N\.?C\.?)$/i;
 
-const unwrap = (token: string) => token.replace(/^\((.*)\)$/, '$1');
+/** Strips the brackets and footnote stars around a chord: "(Gm", "C*". */
+const unwrap = (token: string) => token.replace(/^[(]+|[)*]+$/g, '').replace(/\($/, '');
 
 function isChordLine(line: string): boolean {
   const tokens = line.trim().split(/\s+/);
-  const isChord = (t: string) => parseChord(unwrap(t)) !== null;
+  const isChord = (t: string) => parseChord(t) !== null || parseChord(unwrap(t)) !== null;
   return tokens.some(isChord) && tokens.every((t) => isChord(t) || FILLER.test(t));
 }
 
@@ -37,14 +39,20 @@ export function isChordPro(text: string): boolean {
     .some((line) => [...line.matchAll(/\[([^\]]+)\]/g)].some((m) => parseChord(m[1]!) !== null));
 }
 
-/** Inserts the chords of a chord line into the lyric line below, at the same columns. */
+/**
+ * Inserts the chords of a chord line into the lyric line below, at the same columns. Other
+ * marks are kept on a line of chords only and dropped from lyrics, which they would split.
+ */
 function merge(chordLine: string, lyricLine: string): string {
   let result = '';
   let last = 0;
   for (const match of chordLine.matchAll(/\S+/g)) {
+    const chord = parseChord(match[0]) ? match[0] : unwrap(match[0]);
+    const isChord = parseChord(chord) !== null;
+    if (!isChord && lyricLine) continue;
     const column = match.index;
-    const lyrics = lyricLine.slice(last, column);
-    result += lyrics.padEnd(column - last, ' ') + `[${unwrap(match[0])}]`;
+    result += lyricLine.slice(last, column).padEnd(column - last, ' ');
+    result += isChord ? `[${chord}]` : match[0];
     last = column;
   }
   return (result + lyricLine.slice(last)).trimEnd();
@@ -142,4 +150,11 @@ export function sheetChords(source: string): string[] {
       ? line.segments.flatMap((s) => (s.chord && parseChord(s.chord) ? [s.chord] : []))
       : [],
   );
+}
+
+/** Capo announced in the text of a sheet ("Capo 6", "Capo : 3rd fret"). */
+export function findCapo(text: string): number | undefined {
+  const match = /^\W*capo\s*:?\s*(?:on\s+)?(\d{1,2})/im.exec(text);
+  const capo = Number(match?.[1]);
+  return capo > 0 && capo < 12 ? capo : undefined;
 }
