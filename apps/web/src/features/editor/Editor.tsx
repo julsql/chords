@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { toChordPro, type Song } from '@gratte/domain';
-import type { Draft } from '../../import/draft.ts';
+import { toChordPro, type Draft, type Song } from '@gratte/domain';
+import { importUrl } from '../../import/url.ts';
 import { emptySong, getSong, saveSong } from '../../storage/songs.ts';
 import { Sheet } from '../sheet/Sheet.tsx';
 
@@ -8,6 +8,8 @@ export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
   const [song, setSong] = useState<Song | undefined>(() =>
     id ? undefined : { ...emptySong(), ...draft },
   );
+  const [url, setUrl] = useState('');
+  const [status, setStatus] = useState('');
   useEffect(() => {
     if (id) void getSong(id).then(setSong);
   }, [id]);
@@ -20,6 +22,16 @@ export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
     event.preventDefault();
     await saveSong({ ...song, title: song.title.trim(), content });
     location.hash = `#/song/${song.id}`;
+  };
+
+  const fromUrl = async () => {
+    setStatus('Import en cours…');
+    try {
+      set(await importUrl(url));
+      setStatus('Vérifie l’aperçu puis enregistre.');
+    } catch (error) {
+      setStatus((error as Error).message);
+    }
   };
 
   const readFile = async (file: File | undefined) => {
@@ -35,6 +47,30 @@ export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
           Enregistrer
         </button>
       </nav>
+      {!id && (
+        <>
+          <input
+            type="url"
+            placeholder="Adresse d’une partition boiteachansons.net"
+            aria-label="Adresse de la partition"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              void fromUrl();
+            }}
+          />
+          <div className="row">
+            <button type="button" disabled={!url.trim()} onClick={() => void fromUrl()}>
+              Importer
+            </button>
+            <span role="status" className="muted">
+              {status}
+            </span>
+          </div>
+        </>
+      )}
       <input
         placeholder="Titre"
         aria-label="Titre"

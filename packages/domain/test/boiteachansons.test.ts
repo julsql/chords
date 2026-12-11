@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { extractBoiteAChansons } from '../src/import/boiteachansons.ts';
+import { extractBoiteAChansons } from '../src/boiteachansons.ts';
 
 const chord = (name: string) => `<span class="a" data-aff="${name}"></span>`;
 const column = (head: string, notes: string[], bar = false) => [

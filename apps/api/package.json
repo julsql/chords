@@ -9,6 +9,7 @@
   "dependencies": {
     "@gratte/domain": "^0.1.0",
     "@hono/node-server": "^2.1.11",
-    "hono": "^5.0.1"
+    "hono": "^5.0.1",
+    "linkedom": "^0.18.15"
   }
 }

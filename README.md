@@ -10,4 +10,7 @@ npm test
 npm run build && GRATTE_TOKEN=<secret> npm start   # http://localhost:3000
 ```
 
+L'import par adresse ou par bookmarklet lit une page à la fois, à ta demande, pour ta bibliothèque
+privée.
+
 Le dépôt ne contient aucune chanson protégée : ta bibliothèque reste chez toi.

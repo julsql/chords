@@ -1,4 +1,4 @@
-import { extractBoiteAChansons } from './boiteachansons.ts';
+import { extractBoiteAChansons } from '@gratte/domain';
 
 /**
  * Sends the current page's sheet to the app: dedicated extraction on supported sites,

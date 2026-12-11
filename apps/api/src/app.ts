@@ -3,10 +3,11 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { syncRequestSchema } from '@gratte/domain';
 import type { Database } from './db.ts';
+import { ImportError, importFromUrl } from './import.ts';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
-export function createApp(db: Database, token: string) {
+export function createApp(db: Database, token: string, fetcher: typeof fetch = fetch) {
   const app = new Hono();
   const expected = digest(`Bearer ${token}`);
 
@@ -20,6 +21,17 @@ export function createApp(db: Database, token: string) {
     const body = syncRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'invalid request' }, 400);
     return c.json(db.sync(body.data));
+  });
+
+  app.post('/api/import', bodyLimit({ maxSize: 4096 }), async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { url?: unknown } | null;
+    if (typeof body?.url !== 'string') return c.json({ error: 'invalid request' }, 400);
+    try {
+      return c.json(await importFromUrl(body.url, fetcher));
+    } catch (error) {
+      if (error instanceof ImportError) return c.json({ error: error.message }, error.status);
+      throw error;
+    }
   });
 
   return app;

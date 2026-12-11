@@ -1,8 +1,4 @@
-export interface Draft {
-  title: string;
-  artist: string;
-  content: string;
-}
+import type { Draft } from '@gratte/domain';
 
 /** Reads the payload put in the URL fragment by the bookmarklet. Untrusted input. */
 export function parseDraft(encoded: string): Draft | undefined {

@@ -32,6 +32,13 @@ export interface SyncResponse {
   songs: Song[];
 }
 
+/** Imported content the user reviews before saving it as a song. */
+export interface Draft {
+  title: string;
+  artist: string;
+  content: string;
+}
+
 /** Last write wins. */
 export function isNewer(incoming: Song, existing: Song | undefined): boolean {
   return !existing || incoming.updatedAt > existing.updatedAt;
