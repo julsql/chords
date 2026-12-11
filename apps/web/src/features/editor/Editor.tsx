@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { isSameSheet, toChordPro, type Draft, type Song } from '@gratte/domain';
 import { importUrl } from '../../import/url.ts';
-import { emptySong, getSong, listSongs, saveSong } from '../../storage/songs.ts';
+import { emptySong, getSong, listSongs, saveSong, sync } from '../../storage/songs.ts';
 import { Sheet } from '../sheet/Sheet.tsx';
 
 /** The song waiting for this page gets the sheet and keeps its title and video. */
 async function fillWaiting(draft: Draft, sourceUrl: string): Promise<Song> {
+  // On a browser used for the first time, the library is still on the server.
+  await sync();
   const waiting = (await listSongs()).find(
     (s) => !s.content && s.sourceUrl && isSameSheet(s.sourceUrl, sourceUrl),
   );
