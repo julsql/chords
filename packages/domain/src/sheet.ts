@@ -50,12 +50,21 @@ function merge(chordLine: string, lyricLine: string): string {
   return (result + lyricLine.slice(last)).trimEnd();
 }
 
+const SITE_HEADER = /^(Tuning:|Author:|Difficulty:)|\bChords by\b|\d views/m;
+
+/** Drops the title, statistics and settings copied along with a sheet, before its first section. */
+function stripSiteHeader(text: string): string {
+  const section = /^\s*\[(intro|verse|chorus|couplet|refrain)\b[^\]]*\]\s*$/im.exec(text);
+  const header = section ? text.slice(0, section.index) : '';
+  return SITE_HEADER.test(header) ? text.slice(section!.index) : text;
+}
+
 /** Converts pasted text to ChordPro. Text already in ChordPro is only normalised. */
 export function toChordPro(input: string): string {
   const text = input.replace(/\r\n?/g, '\n').replace(/\t/g, '        ').replace(/ /g, ' ');
   if (isChordPro(text)) return text.trim();
 
-  const lines = text.split('\n');
+  const lines = stripSiteHeader(text).split('\n');
   const out: string[] = [];
   let inTab = false;
   const closeTab = () => {

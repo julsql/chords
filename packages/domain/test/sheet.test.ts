@@ -18,6 +18,13 @@ describe('toChordPro', () => {
   it('keeps tablature verbatim', () => {
     expect(toChordPro('e|--0--2--|\nB|--1--3--|')).toBe('{sot}\ne|--0--2--|\nB|--1--3--|\n{eot}');
   });
+  it('drops the header copied from a chord site', () => {
+    const pasted = 'Titre Chords by X\n12 views\nTuning: E A D G B E\n[Intro]\nEm Am';
+    expect(toChordPro(pasted)).toBe('{c: Intro}\n[Em] [Am]');
+  });
+  it('keeps the lines before the first section otherwise', () => {
+    expect(toChordPro('Une phrase\n[Verse]')).toBe('Une phrase\n{c: Verse}');
+  });
   it('leaves ChordPro input untouched', () => {
     const source = '{title: X}\n[C]Hello [G]world';
     expect(toChordPro(source)).toBe(source);
