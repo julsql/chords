@@ -2,3 +2,4 @@ export * from './boiteachansons.ts';
 export * from './chords.ts';
 export * from './sheet.ts';
 export * from './song.ts';
+export * from './youtube.ts';

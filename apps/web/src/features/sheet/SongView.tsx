@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { sheetChords, suggestCapo, renderChord, type Notation, type Song } from '@gratte/domain';
 import { deleteSong, getSong, saveSong } from '../../storage/songs.ts';
 import { ChordDialog } from './ChordDialog.tsx';
+import { Music } from './Music.tsx';
 import { Sheet } from './Sheet.tsx';
 import { useAutoscroll } from './useAutoscroll.ts';
 
@@ -44,7 +45,7 @@ function Player({ song }: { song: Song }) {
   };
 
   return (
-    <article>
+    <article className={song.youtubeId ? 'with-video' : undefined}>
       <nav className="row">
         <a href="#/">← Bibliothèque</a>
         <a href={`#/edit/${song.id}`}>Modifier</a>
@@ -52,6 +53,8 @@ function Player({ song }: { song: Song }) {
       </nav>
       <h1>{song.title}</h1>
       <p className="muted">{song.artist}</p>
+
+      <Music song={song} onChange={(youtubeId) => update({ youtubeId })} />
 
       <div className="toolbar">
         <Stepper
