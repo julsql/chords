@@ -30,6 +30,7 @@ export function Library() {
           <li key={song.id}>
             <a href={`#/song/${song.id}`}>
               {song.title} <span className="muted">{song.artist}</span>
+              {!song.content && <span className="badge">à importer</span>}
             </a>
           </li>
         ))}

@@ -10,6 +10,8 @@ export const songSchema = z.object({
   transpose: z.number().int().min(-11).max(11),
   capo: z.number().int().min(0).max(11),
   youtubeId: z.string().max(20).optional(),
+  /** Page the sheet comes from, or will be imported from. Rendered as a link. */
+  sourceUrl: z.string().max(500).startsWith('https://').optional(),
   syncedLyrics: z.string().max(100_000).optional(),
   /** Seconds to add to the video time to get the time in the synced lyrics. */
   syncOffset: z.number().min(-3600).max(3600).optional(),

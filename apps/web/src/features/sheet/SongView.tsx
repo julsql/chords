@@ -12,6 +12,7 @@ import {
 import { deleteSong, getSong, saveSong } from '../../storage/songs.ts';
 import { ChordDialog } from './ChordDialog.tsx';
 import { useChordPlayer } from './useChordPlayer.ts';
+import { MissingSheet } from './MissingSheet.tsx';
 import { Music } from './Music.tsx';
 import { followPosition } from './follow.ts';
 import { Sheet } from './Sheet.tsx';
@@ -133,7 +134,7 @@ function Player({ song }: { song: Song }) {
         }}
       />
 
-      {song.youtubeId && (
+      {song.youtubeId && song.content && (
         <div className="follow">
           <label className="switch">
             <input
@@ -256,6 +257,8 @@ function Player({ song }: { song: Song }) {
       {song.transpose !== 0 && song.content.includes('{sot}') && (
         <p className="muted">La tablature reste dans la tonalité d'origine : utilise le capo.</p>
       )}
+
+      {!song.content && <MissingSheet song={song} />}
 
       <div ref={sheet}>
         <Sheet

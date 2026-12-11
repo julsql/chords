@@ -11,7 +11,8 @@ const lyricLines = (content: string) =>
 /** Looks up synced lyrics once a song has a video, and aligns them with its sheet. */
 export function useSyncedLyrics(song: Song, videoDuration: number) {
   const [failed, setFailed] = useState(false);
-  const missing = song.youtubeId !== undefined && song.syncedLyrics === undefined;
+  const missing =
+    song.content !== '' && song.youtubeId !== undefined && song.syncedLyrics === undefined;
 
   useEffect(() => {
     if (!missing || !videoDuration) return;
