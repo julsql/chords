@@ -48,10 +48,12 @@ function similarity(a: string[], b: string[]): number {
   return (2 * common) / (a.length + b.length);
 }
 
+const firstWord = (text: string) => /[\p{L}\p{N}]+/u.exec(text.toLowerCase())?.[0];
+
 /**
  * Finds the sheet line of each timed line. The search goes forward; it only goes back for a
  * near exact match, typically a chorus written once on the sheet but sung again. A timed line
- * may also cover two sheet lines: the time until the next one is then shared between them.
+ * may also cover two sheet lines: each then gets half of the time until the next one.
  */
 export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
   const single = sheet.map(bigrams);
@@ -73,15 +75,26 @@ export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
       }
       return found;
     };
-    const match =
+    let match =
       best(last + 1, last + 7, 0.65) ?? best(last, last + 1, 0.65) ?? best(0, sheet.length, 0.85);
     if (!match) return;
+    // The line above was left out although the phrase starts like it, not like the line found:
+    // the phrase covers both, written too differently to compare ("747" for "sept-cent…").
+    const above = match.line - 1;
+    const start = firstWord(text);
+    if (
+      match.span === 1 &&
+      above > last &&
+      start === firstWord(sheet[above]!) &&
+      start !== firstWord(sheet[match.line]!)
+    ) {
+      match = { ...match, line: above, span: 2 };
+    }
     anchors.push({ time, line: match.line });
     last = match.line;
     if (match.span === 2) {
-      const [first, second] = [single[match.line]!.length, single[match.line + 1]!.length];
       const duration = (timed[index + 1]?.time ?? time + 4) - time;
-      anchors.push({ time: time + (duration * first) / (first + second), line: ++last });
+      anchors.push({ time: time + duration / 2, line: ++last });
     }
   });
   return anchors;

@@ -46,8 +46,19 @@ describe('alignLyrics', () => {
     ]);
     expect(anchors.map((a) => a.line)).toEqual([0, 1, 2]);
     expect(anchors[0]!.time).toBe(10);
-    expect(anchors[1]!.time).toBeGreaterThan(13);
-    expect(anchors[1]!.time).toBeLessThan(17);
+    expect(anchors[1]!.time).toBe(15);
+  });
+  it('splits a phrase whose first line is written very differently', () => {
+    const sheet = ['Intro', 'Un deux-mille-vingt-quatre', 'Les oiseaux sont partis loin'];
+    const timed = [
+      { time: 0, text: 'Intro' },
+      { time: 10, text: 'Un 2024, les oiseaux sont partis loin' },
+    ];
+    expect(alignLyrics(timed, sheet)).toEqual([
+      { time: 0, line: 0 },
+      { time: 10, line: 1 },
+      { time: 12, line: 2 },
+    ]);
   });
   it('goes back to a chorus written once', () => {
     const timed = ['Voici le refrain', 'Autre couplet', 'Voici le refrain'].map((text, i) => ({
