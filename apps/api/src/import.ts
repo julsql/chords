@@ -16,6 +16,8 @@ export class ImportError extends Error {
 
 function checkUrl(value: string): URL {
   const url = URL.parse(value);
+  // Language versions of a sheet are the same page: use the French one.
+  if (url) url.pathname = url.pathname.replace(/^\/(en|fr)\/partitions\//, '/partitions/');
   const allowed =
     url?.protocol === 'https:' &&
     HOSTS.includes(url.hostname) &&
