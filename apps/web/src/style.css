@@ -252,3 +252,8 @@ dialog {
 .listen {
   justify-content: center;
 }
+.chord.sounding {
+  background: var(--accent);
+  color: Canvas;
+  border-radius: 0.3rem;
+}

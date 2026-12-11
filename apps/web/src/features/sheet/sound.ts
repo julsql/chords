@@ -21,11 +21,16 @@ export function pluck(
 let context: AudioContext | undefined;
 let playing: AudioBufferSourceNode[] = [];
 
+export function stopNotes() {
+  playing.forEach((source) => source.stop());
+  playing = [];
+}
+
 /** Plays the notes one after the other, `gap` seconds apart. Must follow a user gesture. */
 export function playNotes(midi: number[], gap: number) {
   context ??= new AudioContext();
   void context.resume();
-  playing.forEach((source) => source.stop());
+  stopNotes();
   const gain = context.createGain();
   gain.gain.value = 0.8 / Math.max(midi.length, 1);
   gain.connect(context.destination);

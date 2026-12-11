@@ -45,6 +45,7 @@ export function Sheet({ content, semitones = 0, notation = 'en', onChord, onLine
                   (segment.chord ? (
                     <button
                       className="chord"
+                      data-chord={renderChord(segment.chord, semitones)}
                       onClick={() => onChord?.(renderChord(segment.chord!, semitones))}
                     >
                       {renderChord(segment.chord, semitones, notation)}

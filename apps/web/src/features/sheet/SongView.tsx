@@ -11,6 +11,7 @@ import {
 } from '@gratte/domain';
 import { deleteSong, getSong, saveSong } from '../../storage/songs.ts';
 import { ChordDialog } from './ChordDialog.tsx';
+import { useChordPlayer } from './useChordPlayer.ts';
 import { Music } from './Music.tsx';
 import { followPosition } from './follow.ts';
 import { Sheet } from './Sheet.tsx';
@@ -40,6 +41,16 @@ function Player({ song }: { song: Song }) {
   const [following, setFollowing] = useState(true);
   const sheet = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useAutoscroll(speed, sheet);
+  const [pace, setPace] = useState(2);
+  const [strumming, setStrumming] = useChordPlayer(sheet, song.capo, pace);
+
+  const toggleStrumming = () => {
+    if (!strumming) {
+      setPlaying(false);
+      player.send('pauseVideo');
+    }
+    setStrumming(!strumming);
+  };
   const [videoDuration, setVideoDuration] = useState(0);
   const lyrics = useSyncedLyrics(song, videoDuration);
   const offset = song.syncOffset ?? 0;
@@ -57,6 +68,7 @@ function Player({ song }: { song: Song }) {
   );
 
   const playFrom = (index: number) => {
+    setStrumming(false);
     const line = sheet.current?.querySelectorAll('.line')[index];
     if (!sheet.current || !line) return;
     const box = sheet.current.getBoundingClientRect();
@@ -182,7 +194,14 @@ function Player({ song }: { song: Song }) {
         <button onClick={toggleNotation}>{notation === 'en' ? 'C D E' : 'Do Ré Mi'}</button>
         {!song.youtubeId && (
           <>
-            <button onClick={() => setPlaying(!playing)}>{playing ? '⏸ Stop' : '▶ Défiler'}</button>
+            <button
+              onClick={() => {
+                setStrumming(false);
+                setPlaying(!playing);
+              }}
+            >
+              {playing ? '⏸ Stop' : '▶ Défiler'}
+            </button>
             <input
               type="range"
               min="5"
@@ -191,6 +210,27 @@ function Player({ song }: { song: Song }) {
               aria-label="Vitesse de défilement"
               onChange={(e) => setSpeed(Number(e.target.value))}
             />
+          </>
+        )}
+        {chords.length > 0 && (
+          <>
+            <button aria-pressed={strumming} onClick={toggleStrumming}>
+              {strumming ? '⏹ Arrêter les accords' : '♪ Jouer les accords'}
+            </button>
+            {strumming && (
+              <label className="muted">
+                {pace} s
+                <input
+                  type="range"
+                  min="0.5"
+                  max="5"
+                  step="0.5"
+                  value={pace}
+                  aria-label="Durée de chaque accord"
+                  onChange={(e) => setPace(Number(e.target.value))}
+                />
+              </label>
+            )}
           </>
         )}
       </div>
