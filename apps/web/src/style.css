@@ -257,3 +257,8 @@ dialog {
   color: Canvas;
   border-radius: 0.3rem;
 }
+select {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.6rem;
+}

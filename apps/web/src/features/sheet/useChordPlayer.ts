@@ -3,11 +3,18 @@ import { documentTop, scrollToLine } from './follow.ts';
 import { findShapes } from './shapes.ts';
 import { playNotes, stopNotes } from './sound.ts';
 
-/** Strums the chords of the sheet one after the other, every `seconds`. */
+interface Tempo {
+  /** Beats per minute. */
+  bpm: number;
+  /** Strums on each chord before moving to the next one. */
+  beats: number;
+}
+
+/** Strums the chords of the sheet on the beat, one after the other. */
 export function useChordPlayer(
   sheet: RefObject<HTMLElement | null>,
   capo: number,
-  seconds: number,
+  { bpm, beats }: Tempo,
 ) {
   const [playing, setPlaying] = useState(false);
   /** Position among the chords of the sheet, kept when only the pace changes. */
@@ -37,17 +44,23 @@ export function useChordPlayer(
     chord.classList.add('sounding');
     scrollToLine(chord.closest('.line') ?? chord);
     const shape = findShapes(chord.dataset.chord ?? '')[0];
-    if (shape)
+    const strum = () =>
+      shape &&
       playNotes(
         shape.midi.map((note) => note + capo),
-        0.03,
+        0.02,
       );
-    const timer = setTimeout(() => setPosition(index + 1), seconds * 1000);
+    strum();
+    let played = 1;
+    const timer = setInterval(() => {
+      if (played++ < beats) strum();
+      else setPosition(index + 1);
+    }, 60_000 / bpm);
     return () => {
-      clearTimeout(timer);
+      clearInterval(timer);
       chord.classList.remove('sounding');
     };
-  }, [playing, position, seconds, capo, sheet]);
+  }, [playing, position, bpm, beats, capo, sheet]);
 
   useEffect(() => stopNotes, []);
   return [playing, toggle] as const;

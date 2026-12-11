@@ -41,8 +41,9 @@ function Player({ song }: { song: Song }) {
   const [following, setFollowing] = useState(true);
   const sheet = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useAutoscroll(speed, sheet);
-  const [pace, setPace] = useState(2);
-  const [strumming, setStrumming] = useChordPlayer(sheet, song.capo, pace);
+  const [bpm, setBpm] = useState(80);
+  const [beats, setBeats] = useState(4);
+  const [strumming, setStrumming] = useChordPlayer(sheet, song.capo, { bpm, beats });
 
   const toggleStrumming = () => {
     if (!strumming) {
@@ -218,18 +219,27 @@ function Player({ song }: { song: Song }) {
               {strumming ? '⏹ Arrêter les accords' : '♪ Jouer les accords'}
             </button>
             {strumming && (
-              <label className="muted">
-                {pace} s
-                <input
-                  type="range"
-                  min="0.5"
-                  max="5"
-                  step="0.5"
-                  value={pace}
-                  aria-label="Durée de chaque accord"
-                  onChange={(e) => setPace(Number(e.target.value))}
-                />
-              </label>
+              <>
+                <label>
+                  Tempo {bpm}{' '}
+                  <input
+                    type="range"
+                    min="40"
+                    max="200"
+                    step="5"
+                    value={bpm}
+                    onChange={(e) => setBpm(Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  Temps par accord{' '}
+                  <select value={beats} onChange={(e) => setBeats(Number(e.target.value))}>
+                    {[1, 2, 4, 8].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
             )}
           </>
         )}
