@@ -1,24 +1,23 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { parseYoutubeId, type Song } from '@gratte/domain';
+import { PLAYER, type useYoutube } from './useYoutube.ts';
 
-const PLAYER = 'https://www.youtube-nocookie.com';
 /** YouTube only plays at multiples of 25 %. */
 const SPEEDS = [0.5, 0.75, 1];
 
 interface Props {
   song: Song;
+  player: ReturnType<typeof useYoutube>;
   onChange: (youtubeId: string | undefined) => void;
 }
 
 /** The recording to play along with, kept in a corner while the sheet scrolls. */
-export function Music({ song, onChange }: Props) {
-  const frame = useRef<HTMLIFrameElement>(null);
+export function Music({ song, player, onChange }: Props) {
   const [speed, setSpeed] = useState(1);
 
   const applySpeed = (rate: number) => {
     setSpeed(rate);
-    const command = { event: 'command', func: 'setPlaybackRate', args: [rate] };
-    frame.current?.contentWindow?.postMessage(JSON.stringify(command), PLAYER);
+    player.send('setPlaybackRate', rate);
   };
 
   if (song.youtubeId) {
@@ -37,12 +36,15 @@ export function Music({ song, onChange }: Props) {
             ))}
           </div>
           <iframe
-            ref={frame}
+            ref={player.frame}
             title={`Vidéo de ${song.title}`}
             src={`${PLAYER}/embed/${encodeURIComponent(song.youtubeId)}?enablejsapi=1`}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
-            onLoad={() => applySpeed(speed)}
+            onLoad={() => {
+              player.listen();
+              applySpeed(speed);
+            }}
           />
         </div>
       </>

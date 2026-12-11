@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { sheetChords, suggestCapo, renderChord, type Notation, type Song } from '@gratte/domain';
 import { deleteSong, getSong, saveSong } from '../../storage/songs.ts';
 import { ChordDialog } from './ChordDialog.tsx';
 import { Music } from './Music.tsx';
 import { Sheet } from './Sheet.tsx';
 import { useAutoscroll } from './useAutoscroll.ts';
+import { useFollowVideo } from './useFollowVideo.ts';
+import { useYoutube } from './useYoutube.ts';
 
 export function SongView({ id }: { id: string }) {
   const song = useLiveQuery(async () => (await getSong(id)) ?? null, [id]);
@@ -26,6 +28,9 @@ function Player({ song }: { song: Song }) {
     () => (localStorage.getItem('notation') as Notation | null) ?? 'en',
   );
   const [playing, setPlaying] = useAutoscroll(speed);
+  const [following, setFollowing] = useState(true);
+  const sheet = useRef<HTMLDivElement>(null);
+  const player = useYoutube(useFollowVideo(following, sheet));
 
   const shift = song.transpose - song.capo;
   const chords = sheetChords(song.content);
@@ -54,7 +59,7 @@ function Player({ song }: { song: Song }) {
       <h1>{song.title}</h1>
       <p className="muted">{song.artist}</p>
 
-      <Music song={song} onChange={(youtubeId) => update({ youtubeId })} />
+      <Music song={song} player={player} onChange={(youtubeId) => update({ youtubeId })} />
 
       <div className="toolbar">
         <Stepper
@@ -77,15 +82,28 @@ function Player({ song }: { song: Song }) {
           </button>
         )}
         <button onClick={toggleNotation}>{notation === 'en' ? 'C D E' : 'Do Ré Mi'}</button>
-        <button onClick={() => setPlaying(!playing)}>{playing ? '⏸ Stop' : '▶ Défiler'}</button>
-        <input
-          type="range"
-          min="5"
-          max="80"
-          value={speed}
-          aria-label="Vitesse de défilement"
-          onChange={(e) => setSpeed(Number(e.target.value))}
-        />
+        {song.youtubeId ? (
+          <label>
+            <input
+              type="checkbox"
+              checked={following}
+              onChange={(e) => setFollowing(e.target.checked)}
+            />{' '}
+            Défiler avec la vidéo
+          </label>
+        ) : (
+          <>
+            <button onClick={() => setPlaying(!playing)}>{playing ? '⏸ Stop' : '▶ Défiler'}</button>
+            <input
+              type="range"
+              min="5"
+              max="80"
+              value={speed}
+              aria-label="Vitesse de défilement"
+              onChange={(e) => setSpeed(Number(e.target.value))}
+            />
+          </>
+        )}
       </div>
 
       <div className="row">
@@ -100,7 +118,9 @@ function Player({ song }: { song: Song }) {
         <p className="muted">La tablature reste dans la tonalité d'origine : utilise le capo.</p>
       )}
 
-      <Sheet content={song.content} semitones={shift} notation={notation} onChord={setChord} />
+      <div ref={sheet}>
+        <Sheet content={song.content} semitones={shift} notation={notation} onChord={setChord} />
+      </div>
       {chord && (
         <ChordDialog
           key={chord}
