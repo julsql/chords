@@ -44,6 +44,7 @@ function Player({ song }: { song: Song }) {
   const lyrics = useSyncedLyrics(song, videoDuration);
   const offset = song.syncOffset ?? 0;
   const [session, setSession] = useState(0);
+  const [calibrating, setCalibrating] = useState(false);
   const player = useYoutube(
     useFollowVideo({
       active: following,
@@ -76,9 +77,11 @@ function Player({ song }: { song: Song }) {
   };
 
   const syncOnLine = (line: number) => {
-    if (!following || !player.time.current) return;
+    if (!calibrating || !player.time.current) return;
     const syncOffset = offsetForLine(lyrics.anchors, line, player.time.current, offset);
-    if (syncOffset !== undefined) update({ syncOffset });
+    if (syncOffset === undefined) return;
+    update({ syncOffset });
+    setCalibrating(false);
   };
 
   const shift = song.transpose - song.capo;
@@ -131,10 +134,14 @@ function Player({ song }: { song: Song }) {
           {following && (
             <>
               <span className="muted" role="status">
-                {lyrics.status}
+                {calibrating ? 'Touche la ligne au moment précis où elle commence.' : lyrics.status}
+                {offset !== 0 && ` Décalage : ${offset > 0 ? '+' : ''}${offset.toFixed(1)} s.`}
               </span>
               {lyrics.anchors.length > 0 && (
                 <div className="nudge">
+                  <button aria-pressed={calibrating} onClick={() => setCalibrating(!calibrating)}>
+                    {calibrating ? 'Annuler' : 'Recaler'}
+                  </button>
                   <button onClick={() => update({ syncOffset: offset - 1 })}>Retarder 1 s</button>
                   <button onClick={() => update({ syncOffset: offset + 1 })}>Avancer 1 s</button>
                   <button

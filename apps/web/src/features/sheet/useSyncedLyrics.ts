@@ -32,7 +32,7 @@ export function useSyncedLyrics(song: Song, videoDuration: number) {
     : missing
       ? 'Recherche des paroles synchronisées…'
       : anchors.length
-        ? 'Décalé ? Touche la ligne au moment où elle est chantée.'
+        ? 'Calé sur les paroles.'
         : 'Pas de paroles synchronisées : défilement proportionnel.';
 
   return { anchors, status };

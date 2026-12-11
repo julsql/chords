@@ -20,22 +20,28 @@ export function parseLrc(lrc: string): TimedLine[] {
   });
 }
 
-const words = (text: string) =>
-  text
+/** Pairs of consecutive letters, ignoring accents, punctuation and spaces. */
+function bigrams(text: string): string[] {
+  const letters = text
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .match(/[\p{L}\p{N}]+/gu) ?? [];
+    .replace(/[^\p{L}\p{N}]/gu, '');
+  return Array.from({ length: Math.max(letters.length - 1, 0) }, (_, i) => letters.slice(i, i + 2));
+}
 
-/** Share of common words between two lines, from 0 to 1. */
+/**
+ * Likeness of two lines, from 0 to 1. Comparing letters rather than words copes with elisions:
+ * "j'suis redev'nu" on a sheet is often "je suis redevenu" in the synced lyrics.
+ */
 function similarity(a: string[], b: string[]): number {
   if (!a.length || !b.length) return 0;
-  const left = [...b];
+  const left = new Map<string, number>();
+  for (const pair of b) left.set(pair, (left.get(pair) ?? 0) + 1);
   let common = 0;
-  for (const word of a) {
-    const index = left.indexOf(word);
-    if (index >= 0) {
-      left.splice(index, 1);
+  for (const pair of a) {
+    const count = left.get(pair);
+    if (count) {
+      left.set(pair, count - 1);
       common++;
     }
   }
@@ -47,11 +53,11 @@ function similarity(a: string[], b: string[]): number {
  * near exact match, typically a chorus written once on the sheet but sung again.
  */
 export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
-  const lines = sheet.map(words);
+  const lines = sheet.map(bigrams);
   const anchors: Anchor[] = [];
   let last = -1;
   for (const { time, text } of timed) {
-    const sung = words(text);
+    const sung = bigrams(text);
     const scores = lines.map((line) => similarity(sung, line));
     const best = (from: number, to: number, minimum: number) => {
       let found = -1;
@@ -60,9 +66,9 @@ export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
       }
       return found;
     };
-    let line = best(last + 1, last + 7, 0.55);
-    if (line < 0) line = best(last, last + 1, 0.55);
-    if (line < 0) line = best(0, scores.length, 0.8);
+    let line = best(last + 1, last + 7, 0.65);
+    if (line < 0) line = best(last, last + 1, 0.65);
+    if (line < 0) line = best(0, scores.length, 0.85);
     if (line < 0) continue;
     anchors.push({ time, line });
     last = line;

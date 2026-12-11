@@ -30,6 +30,10 @@ describe('alignLyrics', () => {
       { time: 20, line: 1 },
     ]);
   });
+  it('copes with elisions', () => {
+    const timed = [{ time: 1, text: 'Suis redevenu un caillou' }];
+    expect(alignLyrics(timed, ["J'suis redev'nu un caillou"])).toEqual([{ time: 1, line: 0 }]);
+  });
   it('goes back to a chorus written once', () => {
     const timed = ['Voici le refrain', 'Autre couplet', 'Voici le refrain'].map((text, i) => ({
       time: i,
