@@ -25,11 +25,11 @@ export function App() {
     };
   }, []);
 
-  if (hash.startsWith('#/import=')) return <Editor draft={parseDraft(hash.slice(9))} />;
+  if (hash.startsWith('#/import=')) return <Editor key={hash} draft={parseDraft(hash.slice(9))} />;
   const [, page, id] = hash.split('/');
   if (page === 'song' && id) return <SongView key={id} id={id} />;
   if (page === 'edit' && id) return <Editor key={id} id={id} />;
-  if (page === 'new') return <Editor />;
+  if (page === 'new') return <Editor key="new" />;
   if (page === 'settings') return <Settings />;
   return <Library />;
 }
