@@ -13,7 +13,7 @@ interface Props {
 
 /** A passage shown as staff notation, tablature, note names or chords. */
 export function ScoreBlock({ source, semitones, notation, onChord }: Props) {
-  const [view, setView] = useState<View>('score');
+  const [view, setView] = useState<View>('tab');
   const { tex, notes, chords } = parseScore(source);
   const noteName = (midi: number) =>
     formatChord({ root: midi % 12, quality: '', flat: false }, notation);
