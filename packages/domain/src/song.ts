@@ -11,6 +11,8 @@ export const songSchema = z.object({
   capo: z.number().int().min(0).max(11),
   youtubeId: z.string().max(20).optional(),
   syncedLyrics: z.string().max(100_000).optional(),
+  /** Seconds to add to the video time to get the time in the synced lyrics. */
+  syncOffset: z.number().min(-3600).max(3600).optional(),
   tags: z.array(z.string().max(50)).max(50),
   updatedAt: z.number().int().nonnegative(),
   /** Tombstone: deleted songs are kept so the deletion can be synced. */

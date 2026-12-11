@@ -37,6 +37,12 @@ export async function saveSong(song: Song) {
   void sync();
 }
 
+/** Updates the stored version, which may be newer than the one a slow task started from. */
+export async function patchSong(id: string, patch: Partial<Song>) {
+  const song = await db.songs.get(id);
+  if (song) await saveSong({ ...song, ...patch });
+}
+
 export const deleteSong = (song: Song) => saveSong({ ...song, deletedAt: Date.now() });
 
 export async function exportSongs(): Promise<string> {

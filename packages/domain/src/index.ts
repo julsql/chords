@@ -3,3 +3,4 @@ export * from './chords.ts';
 export * from './sheet.ts';
 export * from './song.ts';
 export * from './youtube.ts';
+export * from './lyrics.ts';

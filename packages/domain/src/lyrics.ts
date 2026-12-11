@@ -1,0 +1,83 @@
+/** Matches timestamped lyrics (LRC) with the lines of a sheet, to follow a recording. */
+
+export interface TimedLine {
+  /** Seconds. */
+  time: number;
+  text: string;
+}
+
+export interface Anchor {
+  time: number;
+  /** Index among the lyric lines of the sheet. */
+  line: number;
+}
+
+export function parseLrc(lrc: string): TimedLine[] {
+  return lrc.split('\n').flatMap((row) => {
+    const match = /^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/.exec(row.trim());
+    if (!match || !match[3]!.trim()) return [];
+    return [{ time: Number(match[1]) * 60 + Number(match[2]), text: match[3]!.trim() }];
+  });
+}
+
+const words = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** Share of common words between two lines, from 0 to 1. */
+function similarity(a: string[], b: string[]): number {
+  if (!a.length || !b.length) return 0;
+  const left = [...b];
+  let common = 0;
+  for (const word of a) {
+    const index = left.indexOf(word);
+    if (index >= 0) {
+      left.splice(index, 1);
+      common++;
+    }
+  }
+  return (2 * common) / (a.length + b.length);
+}
+
+/**
+ * Finds the sheet line of each timed line. The search goes forward; it only goes back for a
+ * near exact match, typically a chorus written once on the sheet but sung again.
+ */
+export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
+  const lines = sheet.map(words);
+  const anchors: Anchor[] = [];
+  let last = -1;
+  for (const { time, text } of timed) {
+    const sung = words(text);
+    const scores = lines.map((line) => similarity(sung, line));
+    const best = (from: number, to: number, minimum: number) => {
+      let found = -1;
+      for (let i = Math.max(from, 0); i < Math.min(to, scores.length); i++) {
+        if (scores[i]! >= minimum && (found < 0 || scores[i]! > scores[found]!)) found = i;
+      }
+      return found;
+    };
+    let line = best(last + 1, last + 7, 0.55);
+    if (line < 0) line = best(last, last + 1, 0.55);
+    if (line < 0) line = best(0, scores.length, 0.8);
+    if (line < 0) continue;
+    anchors.push({ time, line });
+    last = line;
+  }
+  return anchors;
+}
+
+/** Fractional line being sung at `time`, e.g. 2.5 is halfway between lines 2 and 3. */
+export function linePosition(anchors: Anchor[], time: number): number {
+  let index = -1;
+  while (index + 1 < anchors.length && anchors[index + 1]!.time <= time) index++;
+  const current = anchors[Math.max(index, 0)];
+  if (!current) return 0;
+  const next = anchors[index + 1];
+  if (index < 0 || !next || next.line <= current.line) return current.line;
+  const ratio = (time - current.time) / (next.time - current.time);
+  return current.line + ratio * (next.line - current.line);
+}

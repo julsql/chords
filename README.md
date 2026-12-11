@@ -1,7 +1,8 @@
 # Gratte
 
 Carnet de chansons guitare, open source : accords et paroles, transposition, capo, doigtés au
-toucher, défilement automatique, synchronisation entre appareils.
+toucher, défilement automatique,
+lecture avec une vidéo YouTube calée sur les paroles synchronisées de lrclib.net, synchronisation entre appareils.
 
 ```bash
 npm install

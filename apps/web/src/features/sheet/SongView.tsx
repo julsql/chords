@@ -7,6 +7,7 @@ import { Music } from './Music.tsx';
 import { Sheet } from './Sheet.tsx';
 import { useAutoscroll } from './useAutoscroll.ts';
 import { useFollowVideo } from './useFollowVideo.ts';
+import { useSyncedLyrics } from './useSyncedLyrics.ts';
 import { useYoutube } from './useYoutube.ts';
 
 export function SongView({ id }: { id: string }) {
@@ -30,7 +31,15 @@ function Player({ song }: { song: Song }) {
   const [playing, setPlaying] = useAutoscroll(speed);
   const [following, setFollowing] = useState(true);
   const sheet = useRef<HTMLDivElement>(null);
-  const player = useYoutube(useFollowVideo(following, sheet));
+  const lyrics = useSyncedLyrics(song);
+  const player = useYoutube(
+    useFollowVideo({
+      active: following,
+      sheet,
+      anchors: lyrics.anchors,
+      offset: song.syncOffset ?? 0,
+    }),
+  );
 
   const shift = song.transpose - song.capo;
   const chords = sheetChords(song.content);
@@ -59,7 +68,43 @@ function Player({ song }: { song: Song }) {
       <h1>{song.title}</h1>
       <p className="muted">{song.artist}</p>
 
-      <Music song={song} player={player} onChange={(youtubeId) => update({ youtubeId })} />
+      <Music
+        song={song}
+        player={player}
+        onChange={(youtubeId) => update({ youtubeId, syncOffset: undefined })}
+      />
+
+      {song.youtubeId && (
+        <div className="follow">
+          <label className="switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={following}
+              onChange={(e) => setFollowing(e.target.checked)}
+            />
+            Défiler avec la vidéo
+          </label>
+          {following && (
+            <>
+              <span className="muted" role="status">
+                {lyrics.status}
+              </span>
+              {lyrics.anchors.length > 0 && lyrics.start !== undefined && (
+                <button
+                  title="À toucher au moment où la première parole est chantée"
+                  onClick={() => update({ syncOffset: lyrics.start! - player.time.current })}
+                >
+                  Le chant commence maintenant
+                </button>
+              )}
+              {!lyrics.anchors.length && song.syncedLyrics === '' && (
+                <button onClick={() => update({ syncedLyrics: undefined })}>Réessayer</button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="toolbar">
         <Stepper
@@ -82,16 +127,7 @@ function Player({ song }: { song: Song }) {
           </button>
         )}
         <button onClick={toggleNotation}>{notation === 'en' ? 'C D E' : 'Do Ré Mi'}</button>
-        {song.youtubeId ? (
-          <label>
-            <input
-              type="checkbox"
-              checked={following}
-              onChange={(e) => setFollowing(e.target.checked)}
-            />{' '}
-            Défiler avec la vidéo
-          </label>
-        ) : (
+        {!song.youtubeId && (
           <>
             <button onClick={() => setPlaying(!playing)}>{playing ? '⏸ Stop' : '▶ Défiler'}</button>
             <input
