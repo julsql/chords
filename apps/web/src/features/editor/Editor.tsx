@@ -12,6 +12,8 @@ import { importUrl } from '../../import/url.ts';
 import { emptySong, getSong, listSongs, saveSong, sync } from '../../storage/songs.ts';
 import { Sheet } from '../sheet/Sheet.tsx';
 
+const GENRES = ['Chanson française', 'Pop', 'Rock', 'Folk', 'Soul', 'Reggae', 'Metal'];
+
 /** The song waiting for this page, or with its title, gets the sheet and keeps its video. */
 async function fillWaiting(draft: Draft): Promise<Song> {
   const named = { ...draft, ...parsePageTitle(draft.title) };
@@ -107,6 +109,19 @@ export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
         value={song.artist}
         onChange={(e) => set({ artist: e.target.value })}
       />
+      <input
+        placeholder="Genre (rock, chanson française…)"
+        aria-label="Genre"
+        list="genres"
+        maxLength={50}
+        value={song.tags[0] ?? ''}
+        onChange={(e) => set({ tags: e.target.value ? [e.target.value] : [] })}
+      />
+      <datalist id="genres">
+        {GENRES.map((genre) => (
+          <option key={genre} value={genre} />
+        ))}
+      </datalist>
       <textarea
         aria-label="Paroles et accords"
         rows={16}

@@ -303,3 +303,62 @@ select {
 .line.grid .lyrics:not(:empty) {
   padding-right: 0.5rem;
 }
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.tabs a {
+  padding-bottom: 0.25rem;
+  text-decoration: none;
+  color: inherit;
+}
+.tabs a[aria-current='page'] {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  font-weight: 600;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.cards a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: 0.75rem;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+}
+.cards a:hover {
+  border-color: var(--accent);
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  font-size: 2rem;
+  font-weight: 700;
+}
+.artist {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.artist h1 {
+  margin: 0;
+}

@@ -36,5 +36,10 @@ export function App() {
   if (page === 'edit' && id) return <Editor key={id} id={id} />;
   if (page === 'new') return <Editor key="new" />;
   if (page === 'settings') return <Settings />;
+  if (page === 'artists' || page === 'genres') return <Library view={page} />;
+  // "#/artist/Name" and "#/genre/Name" open one group.
+  if ((page === 'artist' || page === 'genre') && id) {
+    return <Library view={`${page}s`} name={decodeURIComponent(id)} />;
+  }
   return <Library />;
 }

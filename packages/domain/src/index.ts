@@ -6,3 +6,4 @@ export * from './youtube.ts';
 export * from './lyrics.ts';
 export * from './source.ts';
 export * from './score.ts';
+export * from './artist.ts';

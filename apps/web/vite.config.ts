@@ -13,6 +13,13 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/upload\.wikimedia\.org\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'artist-photos', expiration: { maxEntries: 200 } },
+          },
+        ],
       },
       manifest: {
         name: 'Gratte',
