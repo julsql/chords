@@ -50,29 +50,40 @@ function similarity(a: string[], b: string[]): number {
 
 /**
  * Finds the sheet line of each timed line. The search goes forward; it only goes back for a
- * near exact match, typically a chorus written once on the sheet but sung again.
+ * near exact match, typically a chorus written once on the sheet but sung again. A timed line
+ * may also cover two sheet lines: the time until the next one is then shared between them.
  */
 export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
-  const lines = sheet.map(bigrams);
+  const single = sheet.map(bigrams);
+  const pairs = sheet.slice(1).map((line, i) => bigrams(sheet[i]! + line));
   const anchors: Anchor[] = [];
   let last = -1;
-  for (const { time, text } of timed) {
+  timed.forEach(({ time, text }, index) => {
     const sung = bigrams(text);
-    const scores = lines.map((line) => similarity(sung, line));
     const best = (from: number, to: number, minimum: number) => {
-      let found = -1;
-      for (let i = Math.max(from, 0); i < Math.min(to, scores.length); i++) {
-        if (scores[i]! >= minimum && (found < 0 || scores[i]! > scores[found]!)) found = i;
+      let found: { line: number; span: number; score: number } | undefined;
+      for (let line = Math.max(from, 0); line < Math.min(to, sheet.length); line++) {
+        const alone = similarity(sung, single[line]!);
+        // A pair must be clearly better, so a short neighbour is not swallowed.
+        const paired = similarity(sung, pairs[line] ?? []) - 0.05;
+        const score = Math.max(alone, paired);
+        if (score >= minimum && score > (found?.score ?? 0)) {
+          found = { line, span: paired > alone ? 2 : 1, score };
+        }
       }
       return found;
     };
-    let line = best(last + 1, last + 7, 0.65);
-    if (line < 0) line = best(last, last + 1, 0.65);
-    if (line < 0) line = best(0, scores.length, 0.85);
-    if (line < 0) continue;
-    anchors.push({ time, line });
-    last = line;
-  }
+    const match =
+      best(last + 1, last + 7, 0.65) ?? best(last, last + 1, 0.65) ?? best(0, sheet.length, 0.85);
+    if (!match) return;
+    anchors.push({ time, line: match.line });
+    last = match.line;
+    if (match.span === 2) {
+      const [first, second] = [single[match.line]!.length, single[match.line + 1]!.length];
+      const duration = (timed[index + 1]?.time ?? time + 4) - time;
+      anchors.push({ time: time + (duration * first) / (first + second), line: ++last });
+    }
+  });
   return anchors;
 }
 

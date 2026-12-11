@@ -29,7 +29,8 @@ export function bestMatch(candidates: Candidate[], sheet: string[], videoDuratio
   const scored = candidates.flatMap(({ syncedLyrics, duration = 0 }) => {
     const timed = parseLrc(syncedLyrics ?? '');
     if (!timed.length) return [];
-    const score = alignLyrics(timed, sheet).length / timed.length;
+    const found = new Set(alignLyrics(timed, sheet).map((anchor) => anchor.line)).size;
+    const score = Math.min(1, found / timed.length);
     const gap = Math.abs(duration - videoDuration);
     return score > 1 / 3 ? [{ lyrics: syncedLyrics!, score, gap }] : [];
   });

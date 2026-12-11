@@ -34,6 +34,21 @@ describe('alignLyrics', () => {
     const timed = [{ time: 1, text: 'Suis redevenu un caillou' }];
     expect(alignLyrics(timed, ["J'suis redev'nu un caillou"])).toEqual([{ time: 1, line: 0 }]);
   });
+  it('shares the time of a phrase written on two sheet lines', () => {
+    const timed = [
+      { time: 10, text: 'Petit caillou gris, posé sur le chemin' },
+      { time: 20, text: 'Autre couplet' },
+    ];
+    const anchors = alignLyrics(timed, [
+      'Petit caillou gris',
+      'Posé sur le chemin',
+      'Autre couplet',
+    ]);
+    expect(anchors.map((a) => a.line)).toEqual([0, 1, 2]);
+    expect(anchors[0]!.time).toBe(10);
+    expect(anchors[1]!.time).toBeGreaterThan(13);
+    expect(anchors[1]!.time).toBeLessThan(17);
+  });
   it('goes back to a chorus written once', () => {
     const timed = ['Voici le refrain', 'Autre couplet', 'Voici le refrain'].map((text, i) => ({
       time: i,
