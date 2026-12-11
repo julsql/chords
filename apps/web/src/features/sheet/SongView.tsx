@@ -37,9 +37,9 @@ function Player({ song }: { song: Song }) {
   const [notation, setNotation] = useState<Notation>(
     () => (localStorage.getItem('notation') as Notation | null) ?? 'en',
   );
-  const [playing, setPlaying] = useAutoscroll(speed);
   const [following, setFollowing] = useState(true);
   const sheet = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useAutoscroll(speed, sheet);
   const [videoDuration, setVideoDuration] = useState(0);
   const lyrics = useSyncedLyrics(song, videoDuration);
   const offset = song.syncOffset ?? 0;

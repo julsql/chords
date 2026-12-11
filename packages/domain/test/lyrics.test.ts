@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  alignLyrics,
-  currentLine,
-  linePosition,
-  offsetForLine,
-  parseLrc,
-  timeForLine,
-} from '../src/lyrics.ts';
+import { alignLyrics, currentLine, offsetForLine, parseLrc, timeForLine } from '../src/lyrics.ts';
 
 const sheet = ['Premier couplet inventé', 'Le chat dort ici', 'Voici le refrain', 'Autre couplet'];
 
@@ -67,18 +60,6 @@ describe('alignLyrics', () => {
     }));
     expect(alignLyrics(timed, sheet).map((a) => a.line)).toEqual([2, 3, 2]);
   });
-});
-
-describe('linePosition', () => {
-  const anchors = [
-    { time: 10, line: 1 },
-    { time: 20, line: 3 },
-    { time: 30, line: 0 },
-  ];
-  it('waits on the first line during the intro', () => expect(linePosition(anchors, 0)).toBe(1));
-  it('interpolates between lines', () => expect(linePosition(anchors, 15)).toBe(2));
-  it('holds before jumping back', () => expect(linePosition(anchors, 25)).toBe(3));
-  it('stays on the last line', () => expect(linePosition(anchors, 99)).toBe(0));
 });
 
 describe('currentLine', () => {

@@ -100,18 +100,6 @@ export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
   return anchors;
 }
 
-/** Fractional line being sung at `time`, e.g. 2.5 is halfway between lines 2 and 3. */
-export function linePosition(anchors: Anchor[], time: number): number {
-  let index = -1;
-  while (index + 1 < anchors.length && anchors[index + 1]!.time <= time) index++;
-  const current = anchors[Math.max(index, 0)];
-  if (!current) return 0;
-  const next = anchors[index + 1];
-  if (index < 0 || !next || next.line <= current.line) return current.line;
-  const ratio = (time - current.time) / (next.time - current.time);
-  return current.line + ratio * (next.line - current.line);
-}
-
 /** Line being sung at `time`, none before the singing starts. */
 export function currentLine(anchors: Anchor[], time: number): number | undefined {
   return anchors.findLast((anchor) => anchor.time <= time)?.line;
