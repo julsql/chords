@@ -270,3 +270,29 @@ select {
   border-radius: 1rem;
   padding: 0.1rem 0.6rem;
 }
+.score {
+  /* Keeps the engraving layers under the toolbar and the video. */
+  position: relative;
+  z-index: 0;
+  margin: 0.5rem 0 1rem;
+}
+.score [aria-pressed='true'] {
+  background: var(--accent);
+  color: Canvas;
+}
+.staff {
+  background: white;
+  color: black;
+  border-radius: 0.5rem;
+}
+.bars {
+  padding-left: 1.5rem;
+  line-height: 2;
+  font-weight: 600;
+}
+.bars .chip {
+  margin-right: 0.4rem;
+}
+.speeds button:not([aria-pressed='true']) {
+  background: Canvas;
+}

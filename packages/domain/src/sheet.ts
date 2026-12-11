@@ -10,6 +10,7 @@ export type SheetLine =
   | { type: 'lyrics'; segments: Segment[] }
   | { type: 'comment'; text: string }
   | { type: 'tab'; text: string }
+  | { type: 'score'; text: string }
   | { type: 'empty' };
 
 const TAB_LINE = /^\s*[eEBGDAb]?\s*[|:][-0-9hpbr/\\~x()|\s.^*]*-{2,}[-0-9hpbr/\\~x()|\s.^*]*$/;
@@ -116,7 +117,20 @@ export function toChordPro(input: string): string {
 export function parseChordPro(source: string): SheetLine[] {
   const lines: SheetLine[] = [];
   let inTab = false;
+  let score: string[] | undefined;
   for (const raw of source.split('\n')) {
+    // Score blocks are kept verbatim: braces and brackets mean something else there.
+    if (/^\{(start_of_score)\}\s*$/.test(raw)) {
+      score = [];
+      continue;
+    }
+    if (score) {
+      if (/^\{end_of_score\}\s*$/.test(raw)) {
+        lines.push({ type: 'score', text: score.join('\n') });
+        score = undefined;
+      } else score.push(raw);
+      continue;
+    }
     const directive = /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(raw);
     if (directive) {
       const name = directive[1]!.toLowerCase();

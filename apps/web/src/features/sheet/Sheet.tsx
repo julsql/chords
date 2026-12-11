@@ -1,4 +1,5 @@
 import { parseChordPro, renderChord, type Notation, type SheetLine } from '@gratte/domain';
+import { ScoreBlock } from './ScoreBlock.tsx';
 
 /** Strings of a tablature must scroll together, so consecutive tab lines form one block. */
 function groupTabs(lines: SheetLine[]): SheetLine[] {
@@ -30,6 +31,17 @@ export function Sheet({ content, semitones = 0, notation = 'en', onChord, onLine
         if (line.type === 'empty') return <div key={i} className="gap" />;
         if (line.type === 'comment') return <h3 key={i}>{line.text}</h3>;
         if (line.type === 'tab') return <pre key={i}>{line.text}</pre>;
+        if (line.type === 'score') {
+          return (
+            <ScoreBlock
+              key={i}
+              source={line.text}
+              semitones={semitones}
+              notation={notation}
+              onChord={onChord}
+            />
+          );
+        }
         const hasChords = line.segments.some((s) => s.chord);
         const index = lyricIndex++;
         const row = (

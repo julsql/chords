@@ -22,8 +22,10 @@ async function fillWaiting(draft: Draft): Promise<Song> {
     empty.find((s) => s.sourceUrl && isSameSheet(s.sourceUrl, draft.sourceUrl ?? '')) ??
     empty.find((s) => isSameTitle(s.title, named.title));
   const capo = findCapo(draft.content) ?? 0;
-  if (!waiting) return { ...emptySong(), capo, ...named };
-  return { ...waiting, capo, content: draft.content, syncedLyrics: undefined };
+  // Chords copied with a capo are shapes: they sound that much higher.
+  const tuning = { capo, transpose: capo };
+  if (!waiting) return { ...emptySong(), ...tuning, ...named };
+  return { ...waiting, ...tuning, content: draft.content, syncedLyrics: undefined };
 }
 
 export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
