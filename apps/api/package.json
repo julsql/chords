@@ -1,0 +1,14 @@
+{
+  "name": "@gratte/api",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "GRATTE_TOKEN=${GRATTE_TOKEN:-dev} node --watch src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@gratte/domain": "^0.1.0",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1"
+  }
+}

@@ -1,0 +1,136 @@
+/** ChordPro handling: conversion from "chords above lyrics" text and parsing for display. */
+import { parseChord } from './chords.ts';
+
+export interface Segment {
+  chord?: string;
+  text: string;
+}
+
+export type SheetLine =
+  | { type: 'lyrics'; segments: Segment[] }
+  | { type: 'comment'; text: string }
+  | { type: 'tab'; text: string }
+  | { type: 'empty' };
+
+const TAB_LINE = /^\s*[eEBGDAb]?\s*[|:][-0-9hpbr/\\~x()|\s.^*]*-{2,}[-0-9hpbr/\\~x()|\s.^*]*$/;
+const SECTION_WORDS =
+  'intro|couplet|refrain|pont|outro|verse|chorus|bridge|solo|pre-?chorus|pré-?refrain|interlude|final|coda';
+const SECTION = new RegExp(
+  `^\\s*(?:\\[([^\\]]+)\\]|((?:${SECTION_WORDS})(?:\\s*\\d+)?)\\s*:?)\\s*$`,
+  'i',
+);
+const FILLER = /^(\||\|\||-|–|\/|%|\.\.\.|…|x\d+|\d+x|\(x\d+\)|N\.?C\.?)$/i;
+
+const unwrap = (token: string) => token.replace(/^\((.*)\)$/, '$1');
+
+function isChordLine(line: string): boolean {
+  const tokens = line.trim().split(/\s+/);
+  const isChord = (t: string) => parseChord(unwrap(t)) !== null;
+  return tokens.some(isChord) && tokens.every((t) => isChord(t) || FILLER.test(t));
+}
+
+/** ChordPro has directives or chords in brackets glued to lyrics (not a lone section header). */
+export function isChordPro(text: string): boolean {
+  if (/^\s*\{[a-z_]+(:.*)?\}\s*$/im.test(text)) return true;
+  return text
+    .split('\n')
+    .some((line) => [...line.matchAll(/\[([^\]]+)\]/g)].some((m) => parseChord(m[1]!) !== null));
+}
+
+/** Inserts the chords of a chord line into the lyric line below, at the same columns. */
+function merge(chordLine: string, lyricLine: string): string {
+  let result = '';
+  let last = 0;
+  for (const match of chordLine.matchAll(/\S+/g)) {
+    const column = match.index;
+    const lyrics = lyricLine.slice(last, column);
+    result += lyrics.padEnd(column - last, ' ') + `[${unwrap(match[0])}]`;
+    last = column;
+  }
+  return (result + lyricLine.slice(last)).trimEnd();
+}
+
+/** Converts pasted text to ChordPro. Text already in ChordPro is only normalised. */
+export function toChordPro(input: string): string {
+  const text = input.replace(/\r\n?/g, '\n').replace(/\t/g, '        ').replace(/ /g, ' ');
+  if (isChordPro(text)) return text.trim();
+
+  const lines = text.split('\n');
+  const out: string[] = [];
+  let inTab = false;
+  const closeTab = () => {
+    if (inTab) out.push('{eot}');
+    inTab = false;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (TAB_LINE.test(line)) {
+      if (!inTab) out.push('{sot}');
+      inTab = true;
+      out.push(line.trimEnd());
+      continue;
+    }
+    closeTab();
+    const section = SECTION.exec(line);
+    if (section && !(section[1] && parseChord(section[1]))) {
+      out.push(`{c: ${(section[1] ?? section[2])!.trim()}}`);
+    } else if (isChordLine(line)) {
+      const next = lines[i + 1];
+      const hasLyrics =
+        next !== undefined &&
+        next.trim() !== '' &&
+        !isChordLine(next) &&
+        !SECTION.test(next) &&
+        !TAB_LINE.test(next);
+      out.push(merge(line, hasLyrics ? next : ''));
+      if (hasLyrics) i++;
+    } else {
+      out.push(line.trimEnd());
+    }
+  }
+  closeTab();
+  return out
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+|\n+$/g, '');
+}
+
+export function parseChordPro(source: string): SheetLine[] {
+  const lines: SheetLine[] = [];
+  let inTab = false;
+  for (const raw of source.split('\n')) {
+    const directive = /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(raw);
+    if (directive) {
+      const name = directive[1]!.toLowerCase();
+      if (name === 'sot' || name === 'start_of_tab') inTab = true;
+      else if (name === 'eot' || name === 'end_of_tab') inTab = false;
+      else if (name === 'soc' || name === 'start_of_chorus') {
+        lines.push({ type: 'comment', text: 'Refrain' });
+      } else if (['c', 'comment', 'ci', 'cb'].includes(name)) {
+        lines.push({ type: 'comment', text: directive[2] ?? '' });
+      }
+      continue;
+    }
+    if (inTab) lines.push({ type: 'tab', text: raw });
+    else if (!raw.trim()) lines.push({ type: 'empty' });
+    else {
+      const parts = raw.split(/\[([^\]]*)\]/);
+      const segments: Segment[] = parts[0] ? [{ text: parts[0] }] : [];
+      for (let i = 1; i < parts.length; i += 2) {
+        segments.push({ chord: parts[i]!, text: parts[i + 1] ?? '' });
+      }
+      lines.push({ type: 'lyrics', segments });
+    }
+  }
+  return lines;
+}
+
+/** Every chord of a sheet, one entry per occurrence. */
+export function sheetChords(source: string): string[] {
+  return parseChordPro(source).flatMap((line) =>
+    line.type === 'lyrics'
+      ? line.segments.flatMap((s) => (s.chord && parseChord(s.chord) ? [s.chord] : []))
+      : [],
+  );
+}
