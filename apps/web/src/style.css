@@ -249,3 +249,6 @@ dialog {
   opacity: 1;
   color: var(--accent);
 }
+.listen {
+  justify-content: center;
+}

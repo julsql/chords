@@ -6,6 +6,8 @@ export interface Shape {
   fingers: number[];
   baseFret: number;
   barres: number[];
+  /** Sounding notes, from the lowest string. */
+  midi: number[];
 }
 
 const KEYS = ['C', 'Csharp', 'D', 'Eb', 'E', 'F', 'Fsharp', 'G', 'Ab', 'A', 'Bb', 'B'] as const;

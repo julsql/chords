@@ -215,6 +215,7 @@ function Player({ song }: { song: Song }) {
           key={chord}
           chord={chord}
           notation={notation}
+          capo={song.capo}
           onClose={() => setChord(undefined)}
         />
       )}
