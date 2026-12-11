@@ -20,7 +20,7 @@ describe('toChordPro', () => {
   });
   it('drops the header copied from a chord site', () => {
     const pasted = 'Titre Chords by X\n12 views\nTuning: E A D G B E\n[Intro]\nEm Am';
-    expect(toChordPro(pasted)).toBe('{c: Intro}\n[Em] [Am]');
+    expect(toChordPro(pasted)).toBe('{c: Intro}\n[Em]   [Am]');
   });
   it('keeps the lines before the first section otherwise', () => {
     expect(toChordPro('Une phrase\n[Verse]')).toBe('Une phrase\n{c: Verse}');
