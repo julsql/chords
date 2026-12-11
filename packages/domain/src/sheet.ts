@@ -23,11 +23,14 @@ const SECTION = new RegExp(
 /** Bar lines, strum marks and repeats written among the chords. */
 const FILLER = /^(\|+|-+|–|\/+|\*+|%|\.\.\.|…|\(?x\d+\)?|\(?\d+x\)?|N\.?C\.?)$/i;
 
+/** A bar line counts on its own, even glued to a chord: "|G5". */
+const TOKEN = /\||[^\s|]+/g;
+
 /** Strips the brackets and footnote stars around a chord: "(Gm", "C*". */
 const unwrap = (token: string) => token.replace(/^[(]+|[)*]+$/g, '').replace(/\($/, '');
 
 function isChordLine(line: string): boolean {
-  const tokens = line.trim().split(/\s+/);
+  const tokens = line.match(TOKEN) ?? [];
   const isChord = (t: string) => parseChord(t) !== null || parseChord(unwrap(t)) !== null;
   return tokens.some(isChord) && tokens.every((t) => isChord(t) || FILLER.test(t));
 }
@@ -45,15 +48,24 @@ export function isChordPro(text: string): boolean {
  * marks are kept on a line of chords only and dropped from lyrics, which they would split.
  */
 function merge(chordLine: string, lyricLine: string): string {
+  // Without lyrics there are no columns to respect: keep the line as written.
+  if (!lyricLine) {
+    return chordLine
+      .replace(TOKEN, (token) => {
+        const chord = parseChord(token) ? token : unwrap(token);
+        return parseChord(chord) ? `[${chord}]` : token;
+      })
+      .trimEnd();
+  }
   let result = '';
   let last = 0;
-  for (const match of chordLine.matchAll(/\S+/g)) {
+  for (const match of chordLine.matchAll(TOKEN)) {
     const chord = parseChord(match[0]) ? match[0] : unwrap(match[0]);
     const isChord = parseChord(chord) !== null;
-    if (!isChord && lyricLine) continue;
+    if (!isChord) continue;
     const column = match.index;
     result += lyricLine.slice(last, column).padEnd(column - last, ' ');
-    result += isChord ? `[${chord}]` : match[0];
+    result += `[${chord}]`;
     last = column;
   }
   return (result + lyricLine.slice(last)).trimEnd();
@@ -68,12 +80,19 @@ function stripSiteHeader(text: string): string {
   return SITE_HEADER.test(header) ? text.slice(section!.index) : text;
 }
 
+/** Removes what a page adds around a sheet: the close button "X", rules, player settings. */
+export function cleanPage(text: string): string {
+  return text
+    .replace(/^(?:[=*_~]{5,}|Speed:.*|Transpose|Tuning:.*|[0-9a-f]{10})[ \t]*(?:\n|$)/gm, '')
+    .replace(/\n[ \t]*X\s*$/, '');
+}
+
 /** Converts pasted text to ChordPro. Text already in ChordPro is only normalised. */
 export function toChordPro(input: string): string {
   const text = input.replace(/\r\n?/g, '\n').replace(/\t/g, '        ').replace(/ /g, ' ');
   if (isChordPro(text)) return text.trim();
 
-  const lines = stripSiteHeader(text).split('\n');
+  const lines = cleanPage(stripSiteHeader(text)).split('\n');
   const out: string[] = [];
   let inTab = false;
   const closeTab = () => {
