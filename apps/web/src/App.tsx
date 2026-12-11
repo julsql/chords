@@ -6,6 +6,11 @@ import { SongView } from './features/sheet/SongView.tsx';
 import { parseDraft } from './import/draft.ts';
 import { sync } from './storage/songs.ts';
 
+function Import({ encoded }: { encoded: string }) {
+  const [draft] = useState(() => parseDraft(encoded));
+  return <Editor draft={draft} />;
+}
+
 export function App() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -25,7 +30,7 @@ export function App() {
     };
   }, []);
 
-  if (hash.startsWith('#/import=')) return <Editor key={hash} draft={parseDraft(hash.slice(9))} />;
+  if (hash.startsWith('#/import=')) return <Import key={hash} encoded={hash.slice(9)} />;
   const [, page, id] = hash.split('/');
   if (page === 'song' && id) return <SongView key={id} id={id} />;
   if (page === 'edit' && id) return <Editor key={id} id={id} />;

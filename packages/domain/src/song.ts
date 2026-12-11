@@ -41,6 +41,7 @@ export interface Draft {
   title: string;
   artist: string;
   content: string;
+  sourceUrl?: string;
 }
 
 /** Last write wins. */

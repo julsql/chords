@@ -15,7 +15,7 @@ const pre=[...document.querySelectorAll('pre')].sort((a,b)=>b.innerText.length-a
 const text=sheet?extract(sheet):selection.trim()?selection:pre&&pre.innerText;
 if(!text){alert('Sélectionne les accords et paroles, puis reclique.');return}
 const [title,artist]=sheet?document.title.split(' - '):[document.title];
-window.open(${JSON.stringify(appUrl)}+'#/import='+encodeURIComponent(JSON.stringify({title,artist,text})))
+window.open(${JSON.stringify(appUrl)}+'#/import='+encodeURIComponent(JSON.stringify({title,artist,text,url:location.href})))
 })()`;
   // Percent-encoding keeps the line breaks the serialised function may depend on.
   return 'javascript:' + encodeURIComponent(script);
