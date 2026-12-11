@@ -61,7 +61,8 @@ export async function importSongs(json: string): Promise<number> {
 
 export const settings = {
   get token() {
-    return localStorage.getItem('token') ?? '';
+    // `npm run dev` starts the server with the token "dev": nothing to type locally.
+    return localStorage.getItem('token') || (import.meta.env.DEV ? 'dev' : '');
   },
   set token(value: string) {
     localStorage.setItem('token', value);
