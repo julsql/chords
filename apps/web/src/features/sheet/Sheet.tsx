@@ -1,4 +1,15 @@
-import { parseChordPro, renderChord, type Notation } from '@gratte/domain';
+import { parseChordPro, renderChord, type Notation, type SheetLine } from '@gratte/domain';
+
+/** Strings of a tablature must scroll together, so consecutive tab lines form one block. */
+function groupTabs(lines: SheetLine[]): SheetLine[] {
+  const grouped: SheetLine[] = [];
+  for (const line of lines) {
+    const last = grouped.at(-1);
+    if (line.type === 'tab' && last?.type === 'tab') last.text += `\n${line.text}`;
+    else grouped.push({ ...line });
+  }
+  return grouped;
+}
 
 interface Props {
   content: string;
@@ -10,7 +21,7 @@ interface Props {
 export function Sheet({ content, semitones = 0, notation = 'en', onChord }: Props) {
   return (
     <div className="sheet">
-      {parseChordPro(content).map((line, i) => {
+      {groupTabs(parseChordPro(content)).map((line, i) => {
         if (line.type === 'empty') return <div key={i} className="gap" />;
         if (line.type === 'comment') return <h3 key={i}>{line.text}</h3>;
         if (line.type === 'tab') return <pre key={i}>{line.text}</pre>;

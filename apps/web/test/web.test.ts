@@ -13,7 +13,7 @@ describe('findShapes', () => {
 describe('parseDraft', () => {
   it('reads a bookmarklet payload', () => {
     const payload = encodeURIComponent(JSON.stringify({ title: 'T', text: 'C\nla' }));
-    expect(parseDraft(payload)).toEqual({ title: 'T', content: 'C\nla' });
+    expect(parseDraft(payload)).toEqual({ title: 'T', artist: '', content: 'C\nla' });
   });
   it.each(['%', 'null', encodeURIComponent('{"text":3}')])('ignores %s', (payload) =>
     expect(parseDraft(payload)).toBeUndefined(),
@@ -21,9 +21,9 @@ describe('parseDraft', () => {
 });
 
 describe('bookmarklet', () => {
-  it('is valid JavaScript on a single line', () => {
+  it('is valid JavaScript once decoded', () => {
     const code = bookmarklet('https://example.org/');
-    expect(code).not.toContain('\n');
-    expect(() => new Function(code.slice('javascript:'.length))).not.toThrow();
+    expect(code).toMatch(/^javascript:\S+$/);
+    expect(() => new Function(decodeURIComponent(code.slice('javascript:'.length)))).not.toThrow();
   });
 });

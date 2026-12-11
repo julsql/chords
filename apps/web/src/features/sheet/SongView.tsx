@@ -93,6 +93,10 @@ function Player({ song }: { song: Song }) {
         ))}
       </div>
 
+      {song.transpose !== 0 && song.content.includes('{sot}') && (
+        <p className="muted">La tablature reste dans la tonalité d'origine : utilise le capo.</p>
+      )}
+
       <Sheet content={song.content} semitones={shift} notation={notation} onChord={setChord} />
       {chord && (
         <ChordDialog
