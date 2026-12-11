@@ -296,3 +296,10 @@ select {
 .speeds button:not([aria-pressed='true']) {
   background: Canvas;
 }
+.line.grid .segment {
+  flex-direction: row;
+  align-items: baseline;
+}
+.line.grid .lyrics:not(:empty) {
+  padding-right: 0.5rem;
+}

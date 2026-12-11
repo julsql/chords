@@ -44,9 +44,11 @@ export function Sheet({ content, semitones = 0, notation = 'en', onChord, onLine
         }
         const hasChords = line.segments.some((s) => s.chord);
         const index = lyricIndex++;
+        // Chords with only bars and repeats read best on a single row.
+        const grid = hasChords && !line.segments.some((s) => /\p{L}{2}/u.test(s.text));
         const row = (
           <div
-            className="line"
+            className={grid ? 'line grid' : 'line'}
             onClick={(e) => {
               if (!(e.target as Element).closest('button')) onLine?.(index);
             }}
