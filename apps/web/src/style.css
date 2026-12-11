@@ -131,12 +131,25 @@ dialog {
   bottom: 0.5rem;
   z-index: 2;
   width: min(360px, 65vw);
+}
+.video iframe {
+  width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
   border-radius: 0.5rem;
 }
+.speeds {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  margin-bottom: 0.25rem;
+}
+.speeds [aria-pressed='true'] {
+  background: var(--accent);
+  color: Canvas;
+}
 .with-video {
-  padding-bottom: 230px;
+  padding-bottom: 270px;
 }
 .music {
   margin-bottom: 0.5rem;
