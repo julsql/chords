@@ -4,6 +4,7 @@ import {
   isSameSheet,
   isSameTitle,
   parsePageTitle,
+  stripHeader,
   toChordPro,
   type Draft,
   type Song,
@@ -41,7 +42,7 @@ export function Editor({ id, draft }: { id?: string; draft?: Draft }) {
   if (!song) return null;
 
   const set = (patch: Partial<Song>) => setSong({ ...song, ...patch });
-  const content = toChordPro(song.content);
+  const content = stripHeader(toChordPro(song.content), song.title, song.artist);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

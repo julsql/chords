@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findCapo, parseChordPro, sheetChords, toChordPro } from '../src/index.ts';
+import { findCapo, parseChordPro, sheetChords, stripHeader, toChordPro } from '../src/index.ts';
 
 describe('toChordPro', () => {
   it('merges chords into the lyrics at the same column', () => {
@@ -58,5 +58,19 @@ describe('findCapo', () => {
     expect(findCapo('Capo 6\n[C]la')).toBe(6);
     expect(findCapo('Capo: 3rd fret')).toBe(3);
     expect(findCapo('mon capo est loin')).toBeUndefined();
+  });
+});
+
+describe('stripHeader', () => {
+  const sheet = '[C]Premier couplet';
+  it('drops the repeated title, the artist, the capo and links', () => {
+    const content = `MA CHANSON - L'ARTISTE\nMa chanson by Artiste\nCapo 2\nhttps://exemple.fr/x\n\n${sheet}`;
+    expect(stripHeader(content, 'Ma chanson', "L'artiste")).toBe(sheet);
+  });
+  it('keeps lyrics and sections', () => {
+    expect(stripHeader(`Un vers sans accord\n${sheet}`, 'Autre')).toBe(
+      `Un vers sans accord\n${sheet}`,
+    );
+    expect(stripHeader(`{c: Intro}\n${sheet}`)).toBe(`{c: Intro}\n${sheet}`);
   });
 });

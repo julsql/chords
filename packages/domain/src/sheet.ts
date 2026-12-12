@@ -191,3 +191,32 @@ export function findCapo(text: string): number | undefined {
   const capo = Number(match?.[1]);
   return capo > 0 && capo < 12 ? capo : undefined;
 }
+
+const HEADER =
+  /^\s*(capo|no capo|tuning|key|artist|song|album|tabbed by|tab by|chords? by|difficulty|transcribed)\b|https?:\/\/|^.{1,50}\s(by|-)\s.{1,40}$/i;
+
+/**
+ * Drops what pages print above a sheet: the title again, the artist, the tuning, a link.
+ * Only the first lines are looked at, up to the first chord, section or tab.
+ */
+export function stripHeader(content: string, title = '', artist = ''): string {
+  const lines = content.split('\n');
+  const key = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[^\p{L}\p{N}]/gu, '')
+      .toLowerCase();
+  const names = [title, artist].map(key).filter(Boolean);
+  let start = 0;
+  while (start < Math.min(lines.length, 8)) {
+    const line = lines[start]!;
+    if (/[[{]/.test(line)) break;
+    const text = key(line);
+    const repeats =
+      names.some((name) => text !== '' && name.includes(text)) ||
+      names.some((name) => text.includes(name) && line.length < 60);
+    if (line.trim() && !repeats && !HEADER.test(line)) break;
+    start++;
+  }
+  return lines.slice(start).join('\n').replace(/^\n+/, '');
+}
