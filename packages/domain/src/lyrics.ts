@@ -48,6 +48,30 @@ function similarity(a: string[], b: string[]): number {
   return (2 * common) / (a.length + b.length);
 }
 
+/**
+ * A timed line is often only the end of a long sheet line ("…qu'elle" of "…qu'elle ne veut pas").
+ * Counting how much of the sung part is in the sheet line, at a discount so that a full match
+ * still wins.
+ */
+function fragment(sung: string[], line: string[]): number {
+  if (sung.length < 10 || sung.length >= line.length) return 0;
+  return similarity(sung, line) > 0 ? 0.8 * (overlap(sung, line) / sung.length) : 0;
+}
+
+function overlap(a: string[], b: string[]): number {
+  const pool = new Map<string, number>();
+  for (const pair of b) pool.set(pair, (pool.get(pair) ?? 0) + 1);
+  let common = 0;
+  for (const pair of a) {
+    const count = pool.get(pair);
+    if (count) {
+      pool.set(pair, count - 1);
+      common++;
+    }
+  }
+  return common;
+}
+
 const firstWord = (text: string) => /[\p{L}\p{N}]+/u.exec(text.toLowerCase())?.[0];
 
 /** What a timed line may be on the sheet: one line, or two (then `line` is the first). */
@@ -63,20 +87,46 @@ const MINIMUM = 0.55;
  * Per sheet line skipped going forward. Nothing caps it: a phrase can only reach a line a few
  * lines ahead, never the chorus at the other end of the song.
  */
-const SKIP = 0.03;
+const SKIP = 0.05;
+/** Further ahead than this the alignment gives up on a line rather than send the sheet there. */
+const MAX_SKIP = 40;
+/**
+ * Further ahead than this, from the last line followed, is never a continuation: the line is
+ * left out and the sheet stays where it was until a line comes back within reach.
+ */
+const MAX_JUMP = 12;
 const REPEAT = 0.1;
 /** Going back is for a chorus written once on the sheet and sung again, nothing else. */
 const BACK = 0.3;
 
-function candidates(sung: string[], single: string[][], pairs: string[][]): Candidate[] {
+/**
+ * A sheet is seldom far from the recording's pace: where a line sits on the sheet is roughly
+ * where its time sits in the song. Lines far from that cost more, which settles a verse written
+ * twice with the same words in favour of the occurrence that comes at the right time.
+ */
+const DRIFT = 0.03;
+const TOLERANCE = 0.2;
+
+function candidates(
+  sung: string[],
+  single: string[][],
+  pairs: string[][],
+  expected: number,
+): Candidate[] {
   const found: Candidate[] = [];
   single.forEach((line, index) => {
-    const alone = similarity(sung, line);
+    const alone = Math.max(similarity(sung, line), fragment(sung, line));
     // A pair must be clearly better, so a short neighbour is not swallowed.
-    const paired = similarity(sung, pairs[index] ?? []) - 0.05;
+    const pair = pairs[index] ?? [];
+    const paired = Math.max(similarity(sung, pair), fragment(sung, pair)) - 0.05;
     const score = Math.max(alone, paired);
     if (score > MINIMUM) {
-      found.push({ line: index, span: paired > alone ? 2 : 1, gain: score - MINIMUM });
+      const drift = Math.max(0, Math.abs(index - expected) - TOLERANCE * single.length);
+      found.push({
+        line: index,
+        span: paired > alone ? 2 : 1,
+        gain: score - MINIMUM - DRIFT * drift,
+      });
     }
   });
   return found;
@@ -92,7 +142,10 @@ function candidates(sung: string[], single: string[][], pairs: string[][]): Cand
 export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
   const single = sheet.map(bigrams);
   const pairs = sheet.slice(1).map((line, i) => bigrams(sheet[i]! + line));
-  const options = timed.map(({ text }) => candidates(bigrams(text), single, pairs));
+  const duration = (timed.at(-1)?.time ?? 0) + 5;
+  const options = timed.map(({ text, time }) =>
+    candidates(bigrams(text), single, pairs, (time / duration) * (sheet.length - 1)),
+  );
 
   // Best total for each "last sheet line used" (state 0: none yet), after each timed line.
   let scores = [0, ...sheet.map(() => -Infinity)];
@@ -104,6 +157,7 @@ export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
       if (total === -Infinity) return;
       const last = state - 1;
       for (const pick of choices) {
+        if (pick.line - last - 1 > MAX_SKIP) continue;
         const end = pick.line + pick.span - 1;
         const move =
           pick.line > last ? SKIP * (pick.line - last - 1) : pick.line === last ? REPEAT : BACK;
@@ -129,7 +183,7 @@ export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
   const anchors: Anchor[] = [];
   let last = -1;
   picks.forEach((pick, index) => {
-    if (!pick) return;
+    if (!pick || pick.line - last - 1 > MAX_JUMP) return;
     const { time, text } = timed[index]!;
     let { line, span } = pick;
     // The line above was left out although the phrase starts like it, not like the line found:

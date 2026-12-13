@@ -145,3 +145,19 @@ describe('alignLyrics jumps', () => {
     expect(alignLyrics(timed, sheet).map((a) => a.line)).toEqual([0]);
   });
 });
+
+describe('alignLyrics fragments', () => {
+  it('takes the end of a long sheet line for that line, not for a shorter copy further down', () => {
+    const sheet = [
+      'premier vers du matin',
+      'et nous les traversons chaque fois quelle ne veut pas dormir ici',
+      ...Array.from({ length: 5 }, (_, i) => `ligne ${'abcde'[i]} sans rapport`),
+      'et nous les traversons chaque fois quelle',
+    ];
+    const timed = [
+      { time: 0, text: 'premier vers du matin' },
+      { time: 4, text: 'chaque fois quelle ne veut' },
+    ];
+    expect(alignLyrics(timed, sheet).map((a) => a.line)).toEqual([0, 1]);
+  });
+});
