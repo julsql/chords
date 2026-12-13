@@ -59,8 +59,11 @@ interface Candidate {
 }
 
 const MINIMUM = 0.55;
-/** Per sheet line skipped going forward, at most 10 lines count. */
-const SKIP = 0.02;
+/**
+ * Per sheet line skipped going forward. Nothing caps it: a phrase can only reach a line a few
+ * lines ahead, never the chorus at the other end of the song.
+ */
+const SKIP = 0.03;
 const REPEAT = 0.1;
 /** Going back is for a chorus written once on the sheet and sung again, nothing else. */
 const BACK = 0.3;
@@ -103,11 +106,7 @@ export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
       for (const pick of choices) {
         const end = pick.line + pick.span - 1;
         const move =
-          pick.line > last
-            ? SKIP * Math.min(pick.line - last - 1, 10)
-            : pick.line === last
-              ? REPEAT
-              : BACK;
+          pick.line > last ? SKIP * (pick.line - last - 1) : pick.line === last ? REPEAT : BACK;
         const value = total + pick.gain - move;
         if (value > next[end + 1]!) {
           next[end + 1] = value;

@@ -125,3 +125,23 @@ describe('alignLyrics with repeated choruses', () => {
     expect(alignLyrics(timed(sung), sheet).map((a) => a.line)).toEqual([0, 1, 2, 3, 4, 5, 2, 3]);
   });
 });
+
+describe('alignLyrics jumps', () => {
+  it('does not jump far ahead to a line that only matches there', () => {
+    const filler = Array.from(
+      { length: 20 },
+      (_, i) => `ligne ${'abcdefghijklmnopqrst'[i]} sans rapport`,
+    );
+    const sheet = [
+      'premier vers du matin',
+      'second vers du matin',
+      ...filler,
+      'refrain final qui revient',
+    ];
+    const timed = [
+      { time: 0, text: 'premier vers du matin' },
+      { time: 4, text: 'refrain final qui revient' },
+    ];
+    expect(alignLyrics(timed, sheet).map((a) => a.line)).toEqual([0]);
+  });
+});
