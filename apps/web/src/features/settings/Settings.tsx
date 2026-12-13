@@ -6,7 +6,6 @@ const STATUS = {
   ok: 'Synchronisé.',
   offline: 'Serveur injoignable.',
   unauthorized: 'Token refusé.',
-  disabled: 'Aucun token : synchronisation désactivée.',
 };
 
 export function Settings() {

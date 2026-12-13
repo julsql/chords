@@ -7,13 +7,15 @@ import { ImportError, importFromUrl } from './import.ts';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
-export function createApp(db: Database, token: string, fetcher: typeof fetch = fetch) {
+/** Without a token the API is open: meant for a personal site where nobody else writes. */
+export function createApp(db: Database, token?: string, fetcher: typeof fetch = fetch) {
   const app = new Hono();
-  const expected = digest(`Bearer ${token}`);
+  const expected = token ? digest(`Bearer ${token}`) : undefined;
 
   app.use('/api/*', async (c, next) => {
-    const given = digest(c.req.header('authorization') ?? '');
-    if (!timingSafeEqual(given, expected)) return c.json({ error: 'unauthorized' }, 401);
+    if (expected && !timingSafeEqual(digest(c.req.header('authorization') ?? ''), expected)) {
+      return c.json({ error: 'unauthorized' }, 401);
+    }
     await next();
   });
 

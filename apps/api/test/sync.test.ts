@@ -58,3 +58,12 @@ describe('/api/sync', () => {
     expect((await sync(999)).songs).toHaveLength(1);
   });
 });
+
+describe('open mode', () => {
+  it('accepts requests without a token when none is configured', async () => {
+    const app = createApp(openDatabase(':memory:'));
+    const body = JSON.stringify({ cursor: 0, changes: [] });
+    const request = { method: 'POST', body, headers: { 'content-type': 'application/json' } };
+    expect((await app.request('/api/sync', request)).status).toBe(200);
+  });
+});

@@ -78,7 +78,7 @@ export const settings = {
   },
 };
 
-export type SyncStatus = 'ok' | 'offline' | 'unauthorized' | 'disabled';
+export type SyncStatus = 'ok' | 'offline' | 'unauthorized';
 
 let running: Promise<SyncStatus> | undefined;
 
@@ -88,13 +88,15 @@ export function sync(): Promise<SyncStatus> {
 }
 
 async function runSync(): Promise<SyncStatus> {
-  if (!settings.token) return 'disabled';
   const pushed = await db.songs.where('dirty').equals(1).toArray();
   let response: Response;
   try {
     response = await fetch('/api/sync', {
       method: 'POST',
-      headers: { authorization: `Bearer ${settings.token}`, 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(settings.token && { authorization: `Bearer ${settings.token}` }),
+      },
       body: JSON.stringify({
         cursor: Number(localStorage.getItem('cursor') ?? 0),
         changes: pushed.map(({ dirty: _, ...song }) => song),

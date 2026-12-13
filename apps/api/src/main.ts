@@ -5,8 +5,8 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { createApp } from './app.ts';
 import { openDatabase } from './db.ts';
 
-const token = process.env.GRATTE_TOKEN;
-if (!token) throw new Error('GRATTE_TOKEN is required');
+// Optional: set GRATTE_TOKEN to require it on every API call.
+const token = process.env.GRATTE_TOKEN || undefined;
 
 const app = createApp(openDatabase(process.env.GRATTE_DB ?? 'gratte.sqlite'), token);
 const web = fileURLToPath(new URL('../../web/dist', import.meta.url));
