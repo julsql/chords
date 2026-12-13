@@ -1,6 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import type { Song } from '@gratte/domain';
+import {
+  DIFFICULTY_LEVELS,
+  MASTERY_LEVELS,
+  masteryOf,
+  practiceList,
+  type MasteryFilter,
+  type Song,
+  type SortOrder,
+} from '@gratte/domain';
 import { listSongs } from '../../storage/songs.ts';
 import { useArtistPhoto } from './useArtistPhoto.ts';
 
@@ -46,6 +54,12 @@ function SongList({ songs, artists = true }: { songs: Song[]; artists?: boolean 
           <a href={`#/song/${song.id}`}>
             {song.title} {artists && <span className="muted">{song.artist}</span>}
             {!song.content && <span className="badge">à importer</span>}
+            <span className={`level level-${masteryOf(song)}`}>
+              {MASTERY_LEVELS[masteryOf(song)]}
+            </span>
+            {song.difficulty && (
+              <span className="level">{DIFFICULTY_LEVELS[song.difficulty - 1]}</span>
+            )}
           </a>
         </li>
       ))}
@@ -79,9 +93,14 @@ function ArtistHeader({ artist, songs }: { artist: string; songs: Song[] }) {
 /** The library as a list of songs, or grouped by artist or genre; `name` opens one group. */
 export function Library({ view = 'songs', name }: { view?: View; name?: string }) {
   const [query, setQuery] = useState('');
+  const [mastery, setMastery] = useState<MasteryFilter>('all');
+  const [order, setOrder] = useState<SortOrder>('title');
   const songs = useLiveQuery(listSongs);
-  const found =
-    songs?.filter((s) => normalize(`${s.title} ${s.artist}`).includes(normalize(query))) ?? [];
+  const found = practiceList(
+    songs?.filter((s) => normalize(`${s.title} ${s.artist}`).includes(normalize(query))) ?? [],
+    mastery,
+    order,
+  );
   const groups = view === 'songs' ? [] : groupBy(found, groupOf[view]);
   const opened = name === undefined ? undefined : (groups.find(([g]) => g === name)?.[1] ?? []);
 
@@ -106,6 +125,22 @@ export function Library({ view = 'songs', name }: { view?: View; name?: string }
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
+      <div className="filters">
+        {(['all', 0, 1, 2] as const).map((level) => (
+          <button key={level} aria-pressed={mastery === level} onClick={() => setMastery(level)}>
+            {level === 'all' ? 'Tous' : MASTERY_LEVELS[level]}
+          </button>
+        ))}
+        <select
+          aria-label="Trier"
+          value={order}
+          onChange={(e) => setOrder(e.target.value as SortOrder)}
+        >
+          <option value="title">Titre</option>
+          <option value="easiest">Plus faciles d’abord</option>
+          <option value="hardest">Plus difficiles d’abord</option>
+        </select>
+      </div>
       {view === 'songs' && <SongList songs={found} />}
       {opened && view === 'artists' && (
         <>

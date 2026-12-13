@@ -15,6 +15,10 @@ export const songSchema = z.object({
   syncedLyrics: z.string().max(100_000).optional(),
   /** Seconds to add to the video time to get the time in the synced lyrics. */
   syncOffset: z.number().min(-3600).max(3600).optional(),
+  /** Own progress: 0 to learn, 1 in progress, 2 mastered. Unset means to learn. */
+  mastery: z.number().int().min(0).max(2).optional(),
+  /** Own rating of how hard it is to play: 1 easy to 3 hard. */
+  difficulty: z.number().int().min(1).max(3).optional(),
   tags: z.array(z.string().max(50)).max(50),
   updatedAt: z.number().int().nonnegative(),
   /** Tombstone: deleted songs are kept so the deletion can be synced. */

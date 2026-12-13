@@ -362,3 +362,38 @@ select {
 .artist h1 {
   margin: 0;
 }
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.5rem 0 1rem;
+}
+.choice,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.filters {
+  margin: 0.75rem 0;
+}
+.choice [aria-pressed='true'],
+.filters [aria-pressed='true'] {
+  background: var(--accent);
+  color: Canvas;
+  border-color: var(--accent);
+}
+.level {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.level-2 {
+  background: color-mix(in srgb, #16a34a 30%, transparent);
+}
+.level-1 {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}

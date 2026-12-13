@@ -1,3 +1,4 @@
+import { Progress } from './Progress.tsx';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
 import {
@@ -123,6 +124,7 @@ function Player({ song }: { song: Song }) {
         <button onClick={remove}>Supprimer</button>
       </nav>
       <h1>{song.title}</h1>
+      <Progress song={song} update={update} />
       <p className="muted">{song.artist}</p>
 
       <Music
