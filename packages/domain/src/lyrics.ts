@@ -50,49 +50,104 @@ function similarity(a: string[], b: string[]): number {
 
 const firstWord = (text: string) => /[\p{L}\p{N}]+/u.exec(text.toLowerCase())?.[0];
 
+/** What a timed line may be on the sheet: one line, or two (then `line` is the first). */
+interface Candidate {
+  line: number;
+  span: 1 | 2;
+  /** Likeness above the minimum worth matching, 0.45 at the very most. */
+  gain: number;
+}
+
+const MINIMUM = 0.55;
+/** Per sheet line skipped going forward, at most 10 lines count. */
+const SKIP = 0.02;
+const REPEAT = 0.1;
+/** Going back is for a chorus written once on the sheet and sung again, nothing else. */
+const BACK = 0.3;
+
+function candidates(sung: string[], single: string[][], pairs: string[][]): Candidate[] {
+  const found: Candidate[] = [];
+  single.forEach((line, index) => {
+    const alone = similarity(sung, line);
+    // A pair must be clearly better, so a short neighbour is not swallowed.
+    const paired = similarity(sung, pairs[index] ?? []) - 0.05;
+    const score = Math.max(alone, paired);
+    if (score > MINIMUM) {
+      found.push({ line: index, span: paired > alone ? 2 : 1, gain: score - MINIMUM });
+    }
+  });
+  return found;
+}
+
 /**
- * Finds the sheet line of each timed line. The search goes forward; it only goes back for a
- * near exact match, typically a chorus written once on the sheet but sung again. A timed line
- * may also cover two sheet lines: each then gets half of the time until the next one.
+ * Finds the sheet line of each timed line. The whole song is aligned at once, in order: a line
+ * sung twice on the recording goes to the occurrence that follows the previous one, so the first
+ * chorus is never mistaken for the second. Going back costs enough to happen only for a chorus
+ * written once and sung again. A timed line may cover two sheet lines: each then gets half of
+ * the time until the next one.
  */
 export function alignLyrics(timed: TimedLine[], sheet: string[]): Anchor[] {
   const single = sheet.map(bigrams);
   const pairs = sheet.slice(1).map((line, i) => bigrams(sheet[i]! + line));
-  const anchors: Anchor[] = [];
-  let last = -1;
-  timed.forEach(({ time, text }, index) => {
-    const sung = bigrams(text);
-    const best = (from: number, to: number, minimum: number) => {
-      let found: { line: number; span: number; score: number } | undefined;
-      for (let line = Math.max(from, 0); line < Math.min(to, sheet.length); line++) {
-        const alone = similarity(sung, single[line]!);
-        // A pair must be clearly better, so a short neighbour is not swallowed.
-        const paired = similarity(sung, pairs[line] ?? []) - 0.05;
-        const score = Math.max(alone, paired);
-        if (score >= minimum && score > (found?.score ?? 0)) {
-          found = { line, span: paired > alone ? 2 : 1, score };
+  const options = timed.map(({ text }) => candidates(bigrams(text), single, pairs));
+
+  // Best total for each "last sheet line used" (state 0: none yet), after each timed line.
+  let scores = [0, ...sheet.map(() => -Infinity)];
+  const steps: { from: number; pick?: Candidate }[][] = [];
+  for (const choices of options) {
+    const next = [...scores];
+    const step = scores.map((_, state) => ({ from: state }) as { from: number; pick?: Candidate });
+    scores.forEach((total, state) => {
+      if (total === -Infinity) return;
+      const last = state - 1;
+      for (const pick of choices) {
+        const end = pick.line + pick.span - 1;
+        const move =
+          pick.line > last
+            ? SKIP * Math.min(pick.line - last - 1, 10)
+            : pick.line === last
+              ? REPEAT
+              : BACK;
+        const value = total + pick.gain - move;
+        if (value > next[end + 1]!) {
+          next[end + 1] = value;
+          step[end + 1] = { from: state, pick };
         }
       }
-      return found;
-    };
-    let match =
-      best(last + 1, last + 7, 0.65) ?? best(last, last + 1, 0.65) ?? best(0, sheet.length, 0.85);
-    if (!match) return;
+    });
+    scores = next;
+    steps.push(step);
+  }
+
+  let state = scores.indexOf(Math.max(...scores));
+  const picks: (Candidate | undefined)[] = [];
+  for (let i = timed.length - 1; i >= 0; i--) {
+    const { from, pick } = steps[i]![state]!;
+    picks[i] = pick;
+    state = from;
+  }
+
+  const anchors: Anchor[] = [];
+  let last = -1;
+  picks.forEach((pick, index) => {
+    if (!pick) return;
+    const { time, text } = timed[index]!;
+    let { line, span } = pick;
     // The line above was left out although the phrase starts like it, not like the line found:
     // the phrase covers both, written too differently to compare ("747" for "sept-cent…").
-    const above = match.line - 1;
     const start = firstWord(text);
     if (
-      match.span === 1 &&
-      above > last &&
-      start === firstWord(sheet[above]!) &&
-      start !== firstWord(sheet[match.line]!)
+      span === 1 &&
+      line - 1 > last &&
+      start === firstWord(sheet[line - 1]!) &&
+      start !== firstWord(sheet[line]!)
     ) {
-      match = { ...match, line: above, span: 2 };
+      line--;
+      span = 2;
     }
-    anchors.push({ time, line: match.line });
-    last = match.line;
-    if (match.span === 2) {
+    anchors.push({ time, line });
+    last = line;
+    if (span === 2) {
       const duration = (timed[index + 1]?.time ?? time + 4) - time;
       anchors.push({ time: time + duration / 2, line: ++last });
     }

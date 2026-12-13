@@ -102,3 +102,26 @@ describe('timeForLine', () => {
     expect(timeForLine(anchors, 0, 0)).toBe(0);
   });
 });
+
+describe('alignLyrics with repeated choruses', () => {
+  const verse1 = ['le soleil se lève sur la mer', 'les vagues chantent doucement'];
+  const chorus = ['oh viens avec moi danser', "jusqu'au bout de la nuit"];
+  const verse2 = ['la lune brille sur la ville', 'les étoiles nous regardent'];
+  const timed = (lines: string[]) => lines.map((text, i) => ({ time: i * 4, text }));
+
+  it('sends each chorus to its own occurrence on the sheet', () => {
+    const sheet = [...verse1, ...chorus, ...verse2, ...chorus];
+    const anchors = alignLyrics(timed(sheet), sheet);
+    expect(anchors.map((a) => a.line)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+  it('follows the first chorus even when a verse line is missing from the lyrics', () => {
+    const sheet = [...verse1, ...chorus, ...verse2, ...chorus];
+    const sung = [verse1[0]!, ...chorus, ...verse2, ...chorus];
+    expect(alignLyrics(timed(sung), sheet).map((a) => a.line)).toEqual([0, 2, 3, 4, 5, 6, 7]);
+  });
+  it('goes back for a chorus written once but sung again', () => {
+    const sheet = [...verse1, ...chorus, ...verse2];
+    const sung = [...sheet, ...chorus];
+    expect(alignLyrics(timed(sung), sheet).map((a) => a.line)).toEqual([0, 1, 2, 3, 4, 5, 2, 3]);
+  });
+});
