@@ -266,6 +266,7 @@ function Player({ song }: { song: Song }) {
         <Sheet
           content={song.content}
           semitones={shift}
+          capo={song.capo}
           notation={notation}
           onChord={setChord}
           onLine={syncOnLine}

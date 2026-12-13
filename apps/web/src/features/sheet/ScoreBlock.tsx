@@ -1,33 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatChord, parseScore, renderChord, type Notation } from '@gratte/domain';
+import { formatChord, parseScore, renderChord, shiftTex, type Notation } from '@gratte/domain';
 
 const VIEWS = { score: 'Partition', tab: 'Tablature', notes: 'Notes', chords: 'Accords' };
 type View = keyof typeof VIEWS;
 
 interface Props {
   source: string;
+  /** Transposition minus capo: how much the shapes and the fret numbers move. */
   semitones: number;
+  capo: number;
   notation: Notation;
   onChord?: (chord: string) => void;
 }
 
 /** A passage shown as staff notation, tablature, note names or chords. */
-export function ScoreBlock({ source, semitones, notation, onChord }: Props) {
+export function ScoreBlock({ source, semitones, capo, notation, onChord }: Props) {
   const [view, setView] = useState<View>('tab');
   const { tex, notes, chords } = parseScore(source);
+  // Fret numbers count from the capo; the pitch is the written one plus the transposition.
+  const shown = shiftTex(tex, semitones);
   const noteName = (midi: number) =>
-    formatChord({ root: midi % 12, quality: '', flat: false }, notation);
+    formatChord({ root: (midi + semitones + capo) % 12, quality: '', flat: false }, notation);
+  const views = (Object.keys(VIEWS) as View[]).filter((key) => key !== 'chords' || chords.length);
 
   return (
     <section className="score">
       <div className="row" role="group" aria-label="Affichage du passage">
-        {(Object.keys(VIEWS) as View[]).map((key) => (
+        {views.map((key) => (
           <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>
             {VIEWS[key]}
           </button>
         ))}
       </div>
-      {(view === 'score' || view === 'tab') && <Staff key={view} tex={tex} view={view} />}
+      {(view === 'score' || view === 'tab') && <Staff key={view} tex={shown} view={view} />}
       {view === 'notes' && (
         <ol className="bars">
           {notes.map((bar, i) => (

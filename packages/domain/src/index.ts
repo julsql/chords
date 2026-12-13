@@ -8,3 +8,4 @@ export * from './source.ts';
 export * from './score.ts';
 export * from './artist.ts';
 export * from './progress.ts';
+export * from './tab.ts';

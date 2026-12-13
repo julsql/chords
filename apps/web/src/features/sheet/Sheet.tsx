@@ -15,6 +15,7 @@ function groupTabs(lines: SheetLine[]): SheetLine[] {
 interface Props {
   content: string;
   semitones?: number;
+  capo?: number;
   notation?: Notation;
   onChord?: (chord: string) => void;
   /** Called with the index among lyric lines when a line is touched outside its chords. */
@@ -23,7 +24,15 @@ interface Props {
   onPlay?: (line: number) => void;
 }
 
-export function Sheet({ content, semitones = 0, notation = 'en', onChord, onLine, onPlay }: Props) {
+export function Sheet({
+  content,
+  semitones = 0,
+  capo = 0,
+  notation = 'en',
+  onChord,
+  onLine,
+  onPlay,
+}: Props) {
   let lyricIndex = 0;
   return (
     <div className="sheet">
@@ -37,6 +46,7 @@ export function Sheet({ content, semitones = 0, notation = 'en', onChord, onLine
               key={i}
               source={line.text}
               semitones={semitones}
+              capo={capo}
               notation={notation}
               onChord={onChord}
             />

@@ -1,5 +1,6 @@
 /** ChordPro handling: conversion from "chords above lyrics" text and parsing for display. */
 import { parseChord } from './chords.ts';
+import { asciiTabToTex } from './tab.ts';
 
 export interface Segment {
   chord?: string;
@@ -136,7 +137,15 @@ export function toChordPro(input: string): string {
 export function parseChordPro(source: string): SheetLine[] {
   const lines: SheetLine[] = [];
   let inTab = false;
+  let tab: string[] = [];
   let score: string[] | undefined;
+  // Tablature becomes a score when it is plain 6-string ASCII, else it stays as written.
+  const flushTab = () => {
+    const tex = asciiTabToTex(tab);
+    if (tex) lines.push({ type: 'score', text: tex });
+    else for (const text of tab) lines.push({ type: 'tab', text });
+    tab = [];
+  };
   for (const raw of source.split('\n')) {
     // Score blocks are kept verbatim: braces and brackets mean something else there.
     if (/^\{(start_of_score)\}\s*$/.test(raw)) {
@@ -154,15 +163,17 @@ export function parseChordPro(source: string): SheetLine[] {
     if (directive) {
       const name = directive[1]!.toLowerCase();
       if (name === 'sot' || name === 'start_of_tab') inTab = true;
-      else if (name === 'eot' || name === 'end_of_tab') inTab = false;
-      else if (name === 'soc' || name === 'start_of_chorus') {
+      else if (name === 'eot' || name === 'end_of_tab') {
+        inTab = false;
+        flushTab();
+      } else if (name === 'soc' || name === 'start_of_chorus') {
         lines.push({ type: 'comment', text: 'Refrain' });
       } else if (['c', 'comment', 'ci', 'cb'].includes(name)) {
         lines.push({ type: 'comment', text: directive[2] ?? '' });
       }
       continue;
     }
-    if (inTab) lines.push({ type: 'tab', text: raw });
+    if (inTab) tab.push(raw);
     else if (!raw.trim()) lines.push({ type: 'empty' });
     else {
       const parts = raw.split(/\[([^\]]*)\]/);
@@ -173,6 +184,7 @@ export function parseChordPro(source: string): SheetLine[] {
       lines.push({ type: 'lyrics', segments });
     }
   }
+  if (tab.length) flushTab();
   return lines;
 }
 

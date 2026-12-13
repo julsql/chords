@@ -32,3 +32,28 @@ export function parseScore(source: string): Score {
       : [],
   };
 }
+
+/** Distance in semitones between the open strings, from string 1 down to string 6. */
+const STEP = [5, 4, 5, 5, 5];
+
+/**
+ * Moves every note of an alphaTex passage by `semitones`. A note that would fall below the nut
+ * (or the capo) goes to the next lower string, or up an octave on the lowest one.
+ */
+export function shiftTex(tex: string, semitones: number): string {
+  if (!semitones) return tex;
+  return tex
+    .split('\n')
+    .map((line) =>
+      line.startsWith('//') || line.startsWith('\\')
+        ? line
+        : line.replace(/(?<![\d.])(\d+)\.([1-6])/g, (_, fret: string, string: string) => {
+            let f = Number(fret) + semitones;
+            let s = Number(string);
+            while (f < 0 && s < 6) f += STEP[s++ - 1]!;
+            if (f < 0) f += 12;
+            return `${f}.${s}`;
+          }),
+    )
+    .join('\n');
+}
