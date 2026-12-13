@@ -1,0 +1,79 @@
+name: Test, build & deploy
+
+# A chaque push sur main : tests, image sur GHCR, puis notification a Keel (webhook) qui
+# redeploie le Deployment du k3s (namespace gratte, https://chords.julsql.fr).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }} # julsql/chords
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build-push:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata (tags)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long
+
+      - name: Build & push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Notify Keel to redeploy
+        env:
+          KEEL_WEBHOOK_AUTH: ${{ secrets.KEEL_WEBHOOK_AUTH }}
+        run: |
+          if [ -z "${KEEL_WEBHOOK_AUTH:-}" ]; then
+            echo "::warning::KEEL_WEBHOOK_AUTH secret not set, skipping redeploy notification"
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-delay 5 -X POST \
+            https://keel.julsql.fr/v1/webhooks/native \
+            -u "$KEEL_WEBHOOK_AUTH" \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"ghcr.io/julsql/chords","tag":"latest"}'
