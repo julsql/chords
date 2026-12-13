@@ -4,7 +4,7 @@ import { Library } from './features/library/Library.tsx';
 import { Settings } from './features/settings/Settings.tsx';
 import { SongView } from './features/sheet/SongView.tsx';
 import { parseDraft } from './import/draft.ts';
-import { sync } from './storage/songs.ts';
+import { settings, sync } from './storage/songs.ts';
 
 function Import({ encoded }: { encoded: string }) {
   const [draft] = useState(() => parseDraft(encoded));
@@ -30,6 +30,12 @@ export function App() {
     };
   }, []);
 
+  // "#/login=<token>": a link to open once on a new device. The fragment never reaches a server.
+  if (hash.startsWith('#/login=')) {
+    settings.token = decodeURIComponent(hash.slice(8));
+    location.replace('#/');
+    return null;
+  }
   if (hash.startsWith('#/import=')) return <Import key={hash} encoded={hash.slice(9)} />;
   const [, page, id] = hash.split('/');
   if (page === 'song' && id) return <SongView key={id} id={id} />;
