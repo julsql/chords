@@ -33,7 +33,7 @@ function groupBy(songs: Song[], key: (song: Song) => string): [string, Song[]][]
   return [...groups].sort(([a], [b]) => a.localeCompare(b, 'fr'));
 }
 
-const count = (songs: Song[]) => `${songs.length} morceau${songs.length > 1 ? 'x' : ''}`;
+export const count = (songs: unknown[]) => `${songs.length} morceau${songs.length > 1 ? 'x' : ''}`;
 
 function Avatar({ artist }: { artist: string }) {
   const photo = useArtistPhoto(artist);
@@ -141,6 +141,11 @@ export function Library({ view = 'songs', name }: { view?: View; name?: string }
           <option value="hardest">Plus difficiles d’abord</option>
         </select>
       </div>
+      {songs && (
+        <p className="muted" role="status">
+          {count(opened ?? found)}
+        </p>
+      )}
       {view === 'songs' && <SongList songs={found} />}
       {opened && view === 'artists' && (
         <>
