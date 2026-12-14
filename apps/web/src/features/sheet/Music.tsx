@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { parseYoutubeId, type Song } from '@gratte/domain';
+import { parseYoutubeId, tuningOf, type Song } from '@gratte/domain';
 import { PLAYER, type useYoutube } from './useYoutube.ts';
 
 /** YouTube only plays at multiples of 25 %. */
@@ -24,7 +24,9 @@ export function Music({ song, player, onChange }: Props) {
     return (
       <>
         <div className="row">
-          {song.transpose !== 0 && <span className="muted">La vidéo n’est pas transposée.</span>}
+          {tuningOf(song).transpose !== 0 && (
+            <span className="muted">La vidéo n’est pas transposée.</span>
+          )}
           <button onClick={() => onChange(undefined)}>Changer de vidéo</button>
         </div>
         <div className="video">

@@ -9,6 +9,8 @@ export const songSchema = z.object({
   content: z.string().max(500_000),
   transpose: z.number().int().min(-11).max(11),
   capo: z.number().int().min(0).max(11),
+  /** Capo the chords of the sheet were written for: they are shapes sounding that much higher. */
+  sheetCapo: z.number().int().min(0).max(11).optional(),
   youtubeId: z.string().max(20).optional(),
   /** Page the sheet comes from, or will be imported from. Rendered as a link. */
   sourceUrl: z.string().max(500).startsWith('https://').optional(),
@@ -26,6 +28,18 @@ export const songSchema = z.object({
 });
 
 export type Song = z.infer<typeof songSchema>;
+
+/**
+ * Tuning of a song: `transpose` is the shift of the sounding key from the original recording,
+ * `shift` the one to apply to the written chords to get the shapes to play with the capo.
+ * Songs saved before `sheetCapo` existed had transpose = capo when imported from a sheet with a capo.
+ */
+export function tuningOf(song: Pick<Song, 'transpose' | 'capo' | 'sheetCapo'>) {
+  const legacy = song.sheetCapo === undefined && song.capo > 0 && song.transpose === song.capo;
+  const sheetCapo = legacy ? song.capo : (song.sheetCapo ?? 0);
+  const transpose = legacy ? 0 : song.transpose;
+  return { sheetCapo, transpose, shift: transpose + sheetCapo - song.capo };
+}
 
 export const syncRequestSchema = z.object({
   /** Server cursor returned by the previous sync, 0 the first time. */

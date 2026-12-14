@@ -6,6 +6,7 @@ import {
   timeForLine,
   sheetChords,
   suggestCapo,
+  tuningOf,
   renderChord,
   type Notation,
   type Song,
@@ -99,11 +100,12 @@ function Player({ song }: { song: Song }) {
     setCalibrating(false);
   };
 
-  const shift = song.transpose - song.capo;
+  const { shift, transpose, sheetCapo } = tuningOf(song);
   const chords = sheetChords(song.content);
   const shapes = [...new Set(chords.map((c) => renderChord(c, shift)))];
-  const capo = suggestCapo(chords.map((c) => renderChord(c, song.transpose)));
-  const update = (patch: Partial<Song>) => void saveSong({ ...song, ...patch });
+  const capo = suggestCapo(chords.map((c) => renderChord(c, transpose + sheetCapo)));
+  const update = (patch: Partial<Song>) =>
+    void saveSong({ ...song, transpose, sheetCapo, ...patch });
 
   const toggleNotation = () => {
     const next = notation === 'en' ? 'fr' : 'en';
@@ -178,7 +180,7 @@ function Player({ song }: { song: Song }) {
       <div className="toolbar">
         <Stepper
           label="Tonalité"
-          value={song.transpose}
+          value={transpose}
           min={-11}
           max={11}
           onChange={(transpose) => update({ transpose })}
@@ -256,7 +258,7 @@ function Player({ song }: { song: Song }) {
         ))}
       </div>
 
-      {song.transpose !== 0 && song.content.includes('{sot}') && (
+      {transpose !== 0 && song.content.includes('{sot}') && (
         <p className="muted">La tablature reste dans la tonalité d'origine : utilise le capo.</p>
       )}
 
