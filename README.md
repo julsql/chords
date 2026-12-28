@@ -23,9 +23,9 @@ The repository contains no protected song: your library stays with you.
 
 TypeScript in an npm workspaces monorepo:
 
-- `apps/web`: React, Vite, Dexie (local storage), alphaTab, PWA
-- `apps/api`: Hono on Node.js, SQLite (`node:sqlite`)
-- `packages/domain`: shared, tested business logic
+- [`apps/web`](apps/web/README.md): React, Vite, Dexie (local storage), alphaTab, PWA
+- [`apps/api`](apps/api/README.md): Hono on Node.js, SQLite (`node:sqlite`)
+- [`packages/domain`](packages/domain/README.md): shared, tested business logic
 
 ## Prerequisites
 
