@@ -1,19 +1,33 @@
 # Gratte API
 
-HTTP service built with Hono on Node.js, storing data in SQLite (`node:sqlite`). It synchronises
-libraries (`POST /api/sync`), imports a song from an address (`POST /api/import`) and serves the built
-[web app](../web/README.md).
+HTTP service of [Gratte](../../README.md), built with Hono on Node.js with a SQLite database.
 
-## Prerequisites
+## Features
 
-Node.js 24 or later. Install the dependencies from the repository root with `npm install`.
+- Library synchronisation (`POST /api/sync`)
+- Song import from an address (`POST /api/import`)
+- Serves the built [web app](../web/README.md)
 
-## Run
+## Getting started
+
+### Prerequisites
+
+Node.js 24 or later.
+
+### Installation
 
 From the repository root:
 
 ```bash
-npm run dev -w @gratte/api                  # http://localhost:3000, token "dev", restarts on change
+npm install
+```
+
+### Run
+
+From the repository root:
+
+```bash
+npm run dev -w @gratte/api                         # http://localhost:3000, sets a development token
 npm run build && GRATTE_TOKEN=<secret> npm start   # also serves the built web app
 ```
 
@@ -21,7 +35,7 @@ npm run build && GRATTE_TOKEN=<secret> npm start   # also serves the built web a
 
 | Variable | Default | Role |
 | --- | --- | --- |
-| `GRATTE_TOKEN` | none (`dev` with the `dev` script) | Token required on every API call. Without it the API is open |
+| `GRATTE_TOKEN` | none (a development one with the `dev` script) | Bearer token required on every API call. **Without it the API is open** |
 | `GRATTE_DB` | `gratte.sqlite` | SQLite database file |
 | `PORT` | `3000` | Server port |
 
@@ -33,3 +47,7 @@ From the repository root:
 npx vitest run apps/api
 npm run typecheck        # whole repository
 ```
+
+## License
+
+[MIT](../../LICENSE).

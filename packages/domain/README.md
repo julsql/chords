@@ -1,15 +1,28 @@
 # Gratte domain
 
-`@gratte/domain`: the business logic shared by the [web app](../../apps/web/README.md) and the
-[API](../../apps/api/README.md) (songs, chord sheets, chords, tabs, scores, lyrics, progress, import
-sources and synchronisation schemas, validated with Zod).
+`@gratte/domain`: TypeScript business logic shared by the [web app](../../apps/web/README.md) and the
+[API](../../apps/api/README.md) of [Gratte](../../README.md).
 
-It is consumed directly from its TypeScript sources (`src/index.ts`): there is no build step and
-nothing to run on its own.
+## Features
 
-## Prerequisites
+- Songs, chord sheets, chords, tabs, scores, lyrics and progress
+- Import sources and synchronisation schemas
 
-Node.js 24 or later. Install the dependencies from the repository root with `npm install`.
+## Getting started
+
+### Prerequisites
+
+Node.js 24 or later.
+
+### Installation
+
+From the repository root:
+
+```bash
+npm install
+```
+
+It is consumed directly from its TypeScript sources: there is no build step and nothing to run.
 
 ## Tests
 
@@ -19,3 +32,7 @@ From the repository root:
 npx vitest run packages/domain
 npm run typecheck        # whole repository
 ```
+
+## License
+
+[MIT](../../LICENSE).

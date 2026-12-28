@@ -1,14 +1,28 @@
 # Gratte web app
 
-The songbook's user interface (in French): a React PWA built with Vite. Songs are stored locally with
-Dexie, scores are rendered with alphaTab, and synchronisation goes through the
-[API](../api/README.md).
+User interface of [Gratte](../../README.md): a React PWA built with Vite. Songs are stored locally and
+synchronised through the [API](../api/README.md). The interface is in French.
 
-## Prerequisites
+## Features
 
-Node.js 24 or later. Install the dependencies from the repository root with `npm install`.
+- Chord sheets and scores, with playback and automatic scrolling
+- Works offline, installable
 
-## Run
+## Getting started
+
+### Prerequisites
+
+Node.js 24 or later.
+
+### Installation
+
+From the repository root:
+
+```bash
+npm install
+```
+
+### Run
 
 From the repository root:
 
@@ -29,5 +43,7 @@ npx vitest run apps/web
 npm run typecheck        # whole repository
 ```
 
-The bundled music font and soundfont have their own licences, in `public/font/` and
+## License
+
+[MIT](../../LICENSE). The music font and soundfont have their own licences, in `public/font/` and
 `public/soundfont/`.
